@@ -1,11 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
-import type { News, Topic } from '@/lib/news';
+import type { Item, News } from '@/lib/news';
 
-const topics: Topic[] = ['Roads', 'Smog & weather', 'Utilities', 'Projects', 'Other'];
-const ago = (at: number) => {
+export const ago = (at: number) => {
   const h = Math.floor((Date.now() - at) / 3_600_000);
-  if (h < 1) return 'under an hour ago';
+  if (h < 1) return 'just now';
   if (h < 24) return `${h} hr ago`;
   const d = Math.floor(h / 24);
   return `${d} ${d === 1 ? 'day' : 'days'} ago`;
@@ -14,39 +13,32 @@ const ago = (at: number) => {
 export function NewsList() {
   const [news, setNews] = useState<News | null>(null);
   const [failed, setFailed] = useState(false);
-  const [topic, setTopic] = useState<Topic | 'City life'>('City life');
-
+  const [topic, setTopic] = useState<string>('City life');
   useEffect(() => {
     fetch('/api/news').then((r) => (r.ok ? r.json() : Promise.reject())).then(setNews).catch(() => setFailed(true));
   }, []);
 
+  const items = news?.items ?? [];
   // "City life" is everything that affects getting around and living here, without crime and politics.
-  const pick = (t: Topic | 'City life') =>
-    (news?.items ?? []).filter((i) => (t === 'City life' ? i.topic !== 'Other' : i.topic === t));
-  const list = pick(topic);
-  const allDown = failed || (news !== null && news.failed.length === news.feeds);
+  const pick = (t: string): Item[] => items.filter((i) => (t === 'All' ? true : t === 'City life' ? i.topic !== 'Other' : i.topic === t));
+  // Only offer topics that have something in them today.
+  const topics = ['City life', ...['Roads', 'Smog & weather', 'Utilities', 'Projects'].filter((t) => pick(t).length && pick(t).length < pick('City life').length), 'All'];
+  const down = failed || (news !== null && news.failed.length === news.feeds);
 
+  if (down) return <p role="status">The news feeds are not answering. Try again in a few minutes.</p>;
+  if (!news) return <p role="status">Getting headlines…</p>;
   return (
-    <section id="news" className="wrap">
-      <h2>Lahore headlines</h2>
-      <p className="lede">From the last two weeks. Topics are sorted automatically and can be wrong.</p>
-      <div className="chips" role="group" aria-label="News topic">
-        {(['City life', ...topics] as const).map((t) => (
-          <button key={t} aria-pressed={t === topic} onClick={() => setTopic(t)}>{t} {news && <span>{pick(t).length}</span>}</button>
-        ))}
+    <>
+      <div className="seg" role="group" aria-label="News topic">
+        {topics.map((t) => <button key={t} aria-pressed={t === topic} onClick={() => setTopic(t)}>{t}</button>)}
       </div>
-      {!news && !failed && <p role="status">Getting headlines…</p>}
-      {allDown && <p role="status">The news feeds are not answering right now. Try again in a few minutes.</p>}
-      {news && !allDown && list.length === 0 && <p>No headlines on this topic in the last two weeks.</p>}
-      <ul className="news">
-        {list.slice(0, 12).map((i) => (
-          <li key={i.url}>
-            <a href={i.url} target="_blank" rel="noreferrer">{i.title}</a>
-            <small>{i.source}, {ago(i.at)}</small>
-          </li>
+      <ul className="rows">
+        {pick(topic).slice(0, 20).map((i) => (
+          <li key={i.url}><a href={i.url} target="_blank" rel="noreferrer"><b>{i.title}</b><span className="soft">{i.source}, {ago(i.at)}</span></a></li>
         ))}
       </ul>
-      {news && !allDown && news.failed.length > 0 && <p className="note">Not answering right now: {news.failed.join(', ')}.</p>}
-    </section>
+      {pick(topic).length === 0 && <p>Nothing on this in the last two weeks.</p>}
+      <p className="fine">From the last two weeks.</p>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 # Lahore Ledger
 
-Lahore's air today, and what the city was promised against what opened.
+Lahore's air by the hour, the city in 3D, building work near you, and a walk down MM Alam Road.
 
 ## Run it
 
@@ -30,11 +30,24 @@ Copy `.env.example` to `.env.local`, or add the same names in Vercel and redeplo
 
 Edit `data/projects.ts`. The rules are at the top of the file. Delays are counted only up to the opening date or the last report, so an old entry never claims a growing delay.
 
-## Check before you launch
+## Where things are
 
-- **Map positions** were placed by hand and are approximate.
+| Folder | Holds |
+| --- | --- |
+| `app` | One folder per page: today, map, walk, projects, news, help |
+| `components` | Page parts. `City3D.tsx` is the map |
+| `game` | The walk. `places.ts` has every shop, sign and side street |
+| `data` | Projects, Lahore's border, and MM Alam Road's buildings |
+
+## What is real and what is not
+
+- **Border:** Lahore District, traced from OpenStreetMap relation 16117666 in December 2026. The LDA's 2050 urban boundary is not drawn, because no published map of it was found.
+- **North and South line:** approximate, from the older tehsil borders.
+- **MM Alam Road:** the street plan and most building outlines are traced from OpenStreetMap. Buildings south of Hussain Chowk, all heights, and every shop are invented.
+- **Map markers and landmark models** were placed by hand and are approximate.
 - **Traffic coverage** in Lahore depends on TomTom and has not been tested.
-- **Terms of use:** Open-Meteo, WAQI, TomTom and the news publishers each have their own. Read them before adding ads or charging.
+
+Map data is © OpenStreetMap contributors under the ODbL, so keep the credit. Open-Meteo, WAQI, TomTom and the news publishers each have their own terms. Read them before adding ads or charging.
 
 ## Data
 
