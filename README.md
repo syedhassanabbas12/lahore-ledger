@@ -54,3 +54,13 @@ Map data is © OpenStreetMap contributors under the ODbL, so keep the credit. Op
 Air and weather: Open-Meteo. The citywide figure is a model estimate, not a street reading.
 News: Daily Times, Express Tribune and ProPakistani RSS, filtered to Lahore.
 Basemap: OpenFreeMap and OpenStreetMap contributors.
+
+## Mini Market, the realistic walk
+
+`/walk` opens at the Mini Market roundabout (`game/mini.ts`, `components/MiniWalk.tsx`, files in `public/mm`). The first cartoon version of the whole road is still there as a second link.
+
+- **Real:** the road layout, building plots and shop names, traced from OpenStreetMap (© contributors, ODbL). Khaadi, Café Zouk, Lahore Chatkhara and Oxford University Press were also checked against web listings in December 2026. Crumble comes from a web listing for the roundabout, so its exact spot is a guess.
+- **Imagined:** building heights, fronts, colours, interiors, billboards' positions and the round garden. Sign lettering is plain type, not the shops' logos. Nothing here is linked to or endorsed by any shop.
+- **Billboards** show live air quality and headlines instead of adverts.
+- **Models and materials** were made for this project, except tree shapes, bark and leaf pictures from [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT).
+- **Rebuilding:** `tools/mini-market` holds the scripts: `tex` (materials), `build` (geometry from `plan`), `bake` (light, needs `bpy`), `actors`, `people`, `trees`, then `pk.sh`. Paths inside point at the original workspace. After changing files in `public/mm`, raise `V` in `game/mini.ts`.

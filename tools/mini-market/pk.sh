@@ -1,0 +1,1 @@
+cd /home/claude/mm; node gt/pack.mjs out/raw.glb out/street.glb 14 | grep -v prune; for a in cars trees people; do node gt/pack.mjs out/${a}_raw.glb out/$a.glb| grep -v prune; done; v/bin/python ship.py | grep total

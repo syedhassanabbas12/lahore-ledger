@@ -1,0 +1,56 @@
+# Plots are traced from OpenStreetMap (© contributors, ODbL). Metres from the centre of the roundabout, x east, z south.
+# faces: edge index -> what stands on that side. Heights, colours and facades are imagined.
+S=lambda name,kind='clothes',**k:dict(name=name,kind=kind,**k)
+BLD=[
+ dict(id='khaadi',c=(-25.5,36.2),w=17,d=10,a=28,fl=4,st='acp',col='#e9e4da',top=S('Khaadi','clothes',bg='#1d1b1a',fg='#f5efe3',font='jost',room=1,go='khaadi')),
+ dict(id='sweet',p=[(21.8,42.1),(32,38.5),(35,47.4),(23.6,51)],fl=2,st='stucco',col='#eadfc9',f={0:0},top=S('Sweet Tooth','sweets',bg='#f4e7e4',fg='#8e2f4e',font='playfair-display')),
+ dict(id='zouk',p=[(24.1,53.2),(36.4,49.3),(40.4,62.3),(27.8,65.6)],fl=2,st='brick',col='#ffffff',top=S('Café Zouk','dining',bg='#2a1a14',fg='#f3c777',font='cormorant-garamond',room=1,go='zouk')),
+ dict(id='wings',p=[(29,68.5),(36,66.6),(37.5,72),(30.5,74)],fl=1,st='stucco',col='#d9d2c4',top=S('Wings','diner',bg='#a8281c',fg='#ffffff',font='oswald')),
+ dict(id='taipei',p=[(46.7,35.2),(65,27.9),(75.1,54.6),(56.3,61.4)],fl=3,st='stone',col='#fff6e6',tw='S',top=S('Taipei Chinese','dining',bg='#6d1512',fg='#f7d48a',font='montserrat')),
+ dict(id='oup',p=[(47.2,7.2),(62.2,2.2),(69.1,18),(53.8,23.8)],fl=3,st='acp',col='#d8dce0',top=S('Oxford University Press','books',bg='#12284c',fg='#ffffff',font='playfair-display',room=1,go='oup'),side=(0,S('Urban Kitchen','dining',bg='#24312b',fg='#f0e7d2',font='jost'))),
+ dict(id='n18',p=[(66.4,0),(83.8,-7.1),(91.2,7.9),(73.5,17.2)],fl=3,st='stucco',col='#dcd3c4',tw='N',top=None),
+ dict(id='mystique',p=[(87.1,38),(99.1,33.6),(106.5,48.6),(92.9,53.3)],fl=2,st='brick',col='#fff',tw='S',top=S('Mystique','dining',bg='#201b2b',fg='#d9c2f0',font='cormorant-garamond')),
+ dict(id='chatkhara',p=[(.8,-55.7),(33.3,-64.5),(40.1,-39.8),(9.6,-36.8)],fl=3,st='glass',col='#8c9aa3',tw='S',multi=[S('Lahore Chatkhara','diner',bg='#b3261e',fg='#fff3d6',font='poppins',room=1,go='chatkhara'),S('Cynosure','clothes',bg='#f3efe8',fg='#2b2620',font='jost')],side=(3,[S('Crumble','sweets',bg='#2c1c13',fg='#f2d3a2',font='poppins'),S('Burger Corner','diner',bg='#e0a418',fg='#2a160c',font='oswald')])),
+ dict(id='fedex',p=[(43.7,-66.7),(55.4,-70.5),(62.5,-47.2),(44.5,-41.8)],fl=3,st='acp',col='#eef0f1',tw='S',top=S('FedEx','office',bg='#ffffff',fg='#3c2a78',font='poppins')),
+ dict(id='tana',p=[(-53.8,-41.6),(-39.8,-43.6),(-38,-15),(-49.4,-13.1)],fl=3,st='stone',col='#fff',tw='S',top=S('Andersen’s Ice Cream','icecream',bg='#f7f3ea',fg='#c23a5e',font='poppins',room=1,go='andersens'),side=(1,S('Tana Bana','clothes',bg='#3b2216',fg='#f0d9a8',font='cormorant-garamond'))),
+ dict(id='ufone',p=[(-39.4,-43.7),(-21.5,-46.7),(-19.6,-40.2),(-38.7,-37)],fl=2,st='acp',col='#e6e4df',tw='S',top=S('Ufone Service Center','office',bg='#e3631b',fg='#ffffff',font='poppins')),
+ dict(id='furnish',p=[(-63.2,-65),(-39.9,-75.4),(-31,-50.4),(-58.7,-46.5)],fl=4,st='brick',col='#fff',tw='E',multi=[S('Baba Bakers & Sweets','sweets',bg='#7a1f1c',fg='#ffe3a3',font='poppins'),S('National Furnishers','furniture',bg='#ece6da',fg='#5b3115',font='playfair-display')]),
+ dict(id='n28',p=[(-72.6,-81.9),(-53.3,-92.3),(-45.3,-77),(-65,-68.8)],fl=4,st='stucco',col='#d7c6ae',tw='E',top=None),
+ dict(id='dental',p=[(-88.2,-51.6),(-69.9,-59),(-64.5,-44.8),(-82,-37)],fl=2,st='stucco',col='#f1ece2',tw='S',top=S('Family Dental Solutions','office',bg='#ffffff',fg='#146a78',font='poppins')),
+ dict(id='n19',p=[(-79.7,-17),(-61.5,-15.4),(-60.1,-9.4),(-78.1,-5.6)],fl=1,st='stucco',col='#cdbfa8',tw='S',top=None),
+ dict(id='masjid',p=[(-129,-32),(-90.1,-35),(-87.9,-6),(-133,-3.5)],fl=2,st='masjid',col='#f4f1e9',tw='S',top=None),
+ dict(id='khas',p=[(-121,31),(-111.3,30.4),(-110.5,53.5),(-121,54)],fl=3,st='acp',col='#ddd5c8',tw='N',top=S('Khas','furniture',bg='#efe8da',fg='#4a3524',font='cormorant-garamond')),
+ dict(id='tgs',p=[(-102.4,29.2),(-87.1,28.4),(-86,54),(-101.6,54.9)],fl=4,st='glass',col='#73808a',tw='N',top=S('TGS The Global Store','clothes',bg='#16181b',fg='#ffffff',font='montserrat')),
+ dict(id='n13',p=[(-78.9,29.8),(-60.9,30),(-60.9,52.4),(-78.7,51.9)],fl=4,st='brick',col='#fff',tw='N',top=None),
+ dict(id='n11',p=[(-146,34),(-130,31.7),(-129.7,52.4),(-146,50)],fl=2,st='stucco',col='#e6d7bd',tw='N',top=None),
+ dict(id='n7a',p=[(-27.3,53.3),(-17,52),(-13.9,77.3),(-30,78.7)],fl=3,st='stucco',col='#cfd2cc',tw='N',top=None),
+ dict(id='n7b',p=[(-16.2,51.8),(-7.4,50.5),(-4.9,67.2),(-13.2,68.5)],fl=4,st='glass',col='#5d6f7b',tw='E',top=None),
+ dict(id='n6',p=[(-54.3,57.4),(-36,57.4),(-36.6,79.5),(-54.6,78.9)],fl=3,st='stone',col='#fff',tw='S',top=None),
+ dict(id='careaxiom',p=[(-76.2,58.4),(-58.4,59.5),(-59,80.8),(-76.7,81.1)],fl=4,st='glass',col='#80909a',tw='S',top=S('Careaxiom','office',bg='#ffffff',fg='#1b4f86',font='poppins')),
+ dict(id='shoebox',p=[(-26.5,108.1),(-1.6,102.7),(2.5,120.8),(-6,122.4),(-8.5,113),(-25.4,115.5)],fl=3,st='acp',col='#f2efe9',tw='E',top=S('ShoeBox','shoes',bg='#111111',fg='#f4b63a',font='montserrat')),
+ dict(id='almas',p=[(-23.2,127.6),(.8,123),(3,134.7),(-20.8,139.4)],fl=7,st='glass',col='#6f818c',tw='E',top=S('Almas Tower','office',bg='#d9d5cc',fg='#2c2c2c',font='montserrat')),
+ dict(id='jsbank',p=[(-22.7,149.8),(-7.9,145.9),(-4.4,163),(-18,166.7)],fl=3,st='acp',col='#e9e9e6',tw='E',top=S('JS Bank','office',bg='#0f5aa0',fg='#ffffff',font='poppins')),
+ dict(id='tuscany',p=[(-9.3,167.6),(11.5,164),(15.3,179.5),(-4.9,184.3)],fl=2,st='brick',col='#fff',tw='E',top=S('Tuscany Courtyard','dining',bg='#3a2417',fg='#f2ddb0',font='playfair-display')),
+ dict(id='warda',p=[(-12.6,192.1),(13.1,187.2),(15,200.3),(-9.8,205.2)],fl=4,st='acp',col='#f5f1ea',tw='E',top=S('Warda','clothes',bg='#f7f2e8',fg='#7c2434',font='jost')),
+ dict(id='limelight',p=[(-5.2,208.8),(27.6,203.6),(30.9,222),(-1.1,228)],fl=4,st='glass',col='#5b6a70',tw='E',top=S('Limelight','clothes',bg='#ffffff',fg='#1c1c1c',font='montserrat')),
+ dict(id='bluemall',p=[(-6.6,232.6),(24,229.5),(25.5,236.6),(-4.6,242.3)],fl=4,st='glass',col='#4a6d8c',tw='E',top=S('Blue Mall','office',bg='#184a86',fg='#ffffff',font='montserrat')),
+ dict(id='tenth',p=[(60.9,194.6),(88.2,184.7),(89,231.2),(67.5,231.2)],fl=5,st='glass',col='#8a8f92',tw='W',top=S('Tenth Avenue Mall','clothes',bg='#2a2a2a',fg='#e9d9b0',font='montserrat')),
+ *[dict(id='b%d'%i,p=p,fl=f,st=s,col=c,far=1,top=None) for i,(p,f,s,c) in enumerate([
+  ([(-101.3,72.4),(-84.9,72.1),(-85.2,85.2),(-101,85.5)],3,'stucco','#e2d6c2'),([(-124.5,62.8),(-106.2,62.8),(-106.8,84.1),(-124.5,84.4)],3,'acp','#d5d3cc'),([(-146.9,64.7),(-128.9,65.5),(-129.7,87.7),(-147.5,86.6)],2,'stucco','#d0b999'),
+  ([(-102.4,116.3),(-87.9,115.5),(-81.1,130),(-100.5,131.1)],2,'stucco','#e6dcc9'),([(-63.4,132),(-28.1,127.6),(-25.9,147.3),(-62,151.1)],3,'stucco','#d2c8b8'),([(-50.5,153.3),(-32.2,150.9),(-29.8,167.2),(-49.2,169.2)],3,'brick','#fff'),
+  ([(-49.7,174.6),(-19.9,171.6),(-18.6,188),(-48.6,191.3)],3,'stucco','#cbbfa9'),([(-49.4,195.9),(-31.7,194.8),(-30,207.9),(-48.6,208.8)],3,'stucco','#e7dfd0'),([(-40.1,214.8),(-16.5,211),(-13.9,227.9),(-34,231.2)],4,'acp','#cfd4d6'),
+  ([(-145.3,-74),(-126.7,-66.1),(-132.2,-53.8),(-150.5,-62.3)],2,'stucco','#dccfb7'),([(-137.6,-88.2),(-119.1,-79.7),(-124.5,-67.5),(-143.1,-75.9)],2,'stucco','#e9dfcc'),([(-95.9,-97.2),(-86,-85.8),(-100,-77.8),(-108.1,-88.2)],2,'stucco','#c9b89b'),
+  ([(-95.6,146.8),(-79.2,145.7),(-82,173),(-103,175)],2,'stucco','#e0d2ba'),([(-125.6,144.9),(-104.3,144.3),(-103.8,173.3),(-124,170)],2,'stucco','#d6c7ae'),
+  ([(-22,-118),(4,-126),(12,-100),(-12,-92)],4,'glass','#74838d'),([(-70,-122),(-40,-134),(-30,-108),(-58,-97)],5,'stucco','#d9cdb9'),([(18,-104),(50,-114),(56,-90),(24,-80)],3,'acp','#ddd9d0'),([(72,-92),(100,-102),(108,-76),(80,-66)],3,'stucco','#e4d8c2'),
+  ([(112,-30),(134,-42),(144,-22),(122,-10)],3,'brick','#fff'),([(100,0),(124,-8),(132,14),(108,22)],3,'stucco','#dfd4bf'),([(-168,28),(-152,27),(-151,52),(-168,52)],3,'acp','#d7d3ca'),([(-172,-34),(-146,-34),(-146,-8),(-172,-8)],3,'stucco','#cfc0a8')])]]
+R=lambda *p:[((x-567)*.2731,(y-368)*.2731) for x,y in p]
+ROADS=[ # name, half width, centre line
+ ('MM Alam Road',4.0,R((330,-140),(400,0),(452,80),(497,180),(521,262),(520,300))),('MM Alam Road',4.0,R((395,-150),(462,0),(505,60),(545,165),(592,300))),
+ ('MM Alam Road',4.1,R((533,440),(560,500),(600,690),(655,900),(752,1374),(800,1600))),('MM Alam Road',4.1,R((610,430),(601,485),(615,560),(636,660),(668,800),(707,969),(767,1269),(830,1600))),
+ ('Zahoor Elahi Road',4.0,R((-260,388),(137,389),(230,385),(495,350))),('Zahoor Elahi Road',4.0,R((-260,424),(137,427),(492,402))),
+ ('College Road',4.0,R((632,326),(715,300),(940,210),(1170,75),(1420,-105))),('College Road',4.0,R((645,373),(960,235),(1190,105),(1340,0),(1500,-120))),
+ ('Javed Iqbal Street',3.2,R((636,692),(860,610),(1165,490),(1340,395),(1420,330))),('Javed Iqbal Street',3.2,R((612,690),(390,722),(180,742),(-200,743))),
+ ('Side street',3,R((302,735),(337,1049),(372,1344),(385,1500))),('Side street',3,R((732,1066),(902,1004),(1132,914),(1312,814),(1400,745))),
+ ('Side street',3.4,R((772,1271),(1450,1301))),('Side street',3,R((732,1279),(372,1349),(52,1391))),('Side street',2.8,R((880,285),(940,418))),
+ ('Side street',2.8,R((262,370),(247,250),(172,92),(60,0))),('Side street',2.8,R((455,75),(740,-5),(860,-40)))]
+GREEN=[R((668,708),(860,640),(1165,520),(1335,422),(1398,430),(1398,640),(1330,760),(1130,882),(900,970),(747,1040))]

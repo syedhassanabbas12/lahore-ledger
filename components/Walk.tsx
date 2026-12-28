@@ -5,6 +5,7 @@ import type { Game } from '@/game/world';
 import { places, streets, type Place } from '@/game/places';
 import street from '@/data/mm-alam.json';
 import { phase } from '@/lib/sky';
+import { MiniWalk } from './MiniWalk';
 
 const cloths = ['#f1ece1', '#1f6d5b', '#2f4f8f', '#a02f5d', '#c2571f', '#22262e'];
 const names = ['White', 'Green', 'Blue', 'Pink', 'Orange', 'Black'];
@@ -27,6 +28,7 @@ export function Walk() {
   const [night, setNight] = useState(false);
   const [list, setList] = useState(false);
   const [doors, setDoors] = useState<{ id: string; x: number; z: number }[]>([]);
+  const [mini, setMini] = useState(false);
   const aqi = useRef<number | null>(null);
 
   useEffect(() => {
@@ -89,6 +91,7 @@ export function Walk() {
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
   }, []);
 
+  if (mini) return <MiniWalk cloth={cloth} night={night} cloths={cloths} onCloth={wear} onClose={() => setMini(false)} />;
   if (state === 'intro' || state === 'loading' || state === 'broken') return (
     <div className="intro">
       <Link className="ghost" href="/">Close</Link>
@@ -97,10 +100,11 @@ export function Walk() {
         <h1>MM Alam Road</h1>
         {state === 'broken' ? <p>The walk needs 3D graphics, and this browser has them switched off. Try the site in Chrome or Safari.</p> : (
           <>
-            <p>Mini Market to Firdous Market. Eight doors are open{seen.length > 0 ? `, ${seen.length} visited` : ''}.</p>
+            <p>Start at the Mini Market roundabout, on the real street plan, with the shops that are mapped there.</p>
             <fieldset><legend>Your kameez</legend>{cloths.map((c, i) => <button key={c} aria-label={names[i]} aria-pressed={c === cloth} style={{ background: c }} onClick={() => wear(c)} />)}</fieldset>
-            <button className="main" onClick={begin} disabled={state === 'loading'}>{state === 'loading' ? 'Loading…' : 'Start walking'}</button>
-            <p className="tiny">Street plan from the real road, shops invented. © OpenStreetMap contributors.</p>
+            <button className="main" onClick={() => setMini(true)} disabled={state === 'loading'}>Start walking</button>
+            <button className="alt" onClick={begin} disabled={state === 'loading'}>{state === 'loading' ? 'Loading…' : 'Walk the whole road, first version'}</button>
+            <p className="tiny">Shop names and plots from OpenStreetMap, © its contributors. Fronts and interiors are imagined.</p>
           </>
         )}
       </div>
