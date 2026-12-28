@@ -5,11 +5,10 @@ export type Item = { title: string; url: string; source: string; at: number; top
 export type News = { items: Item[]; failed: string[]; feeds: number };
 
 export const feeds = [
-  // Dawn has a Punjab feed too, but it refuses requests from Vercel.
+  // Dawn and ARY News have feeds too, but they refuse requests from Vercel.
   { source: 'Daily Times', url: 'https://dailytimes.com.pk/tag/lahore/feed/' },
   { source: 'Express Tribune', url: 'https://tribune.com.pk/feed/pakistan/punjab' },
   { source: 'ProPakistani', url: 'https://propakistani.pk/feed/' },
-  { source: 'ARY News', url: 'https://arynews.tv/feed/' },
 ];
 
 const rules: [Topic, RegExp][] = [
@@ -34,7 +33,7 @@ export function parseFeed(xml: string, source: string, now: number): Item[] {
     const body = `${title} ${text(x.description)} ${text(x['content:encoded'])}`;
     if (!title || !/^https?:\/\//.test(url) || Number.isNaN(at)) return [];
     if (!/\blahore/i.test(body)) return [];
-    if (now - at > 7 * 86_400_000 || at - now > 3_600_000) return [];
+    if (now - at > 14 * 86_400_000 || at - now > 3_600_000) return [];
     return [{ title, url, source, at, topic: topicOf(title) }];
   });
 }

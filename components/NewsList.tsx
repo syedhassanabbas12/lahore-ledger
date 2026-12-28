@@ -29,7 +29,7 @@ export function NewsList() {
   return (
     <section id="news" className="wrap">
       <h2>Lahore headlines</h2>
-      <p className="lede">From the last seven days. Topics are sorted automatically and can be wrong.</p>
+      <p className="lede">From the last two weeks. Topics are sorted automatically and can be wrong.</p>
       <div className="chips" role="group" aria-label="News topic">
         {(['City life', ...topics] as const).map((t) => (
           <button key={t} aria-pressed={t === topic} onClick={() => setTopic(t)}>{t} {news && <span>{pick(t).length}</span>}</button>
@@ -37,7 +37,7 @@ export function NewsList() {
       </div>
       {!news && !failed && <p role="status">Getting headlines…</p>}
       {allDown && <p role="status">The news feeds are not answering right now. Try again in a few minutes.</p>}
-      {news && !allDown && list.length === 0 && <p>No headlines on this topic in the last seven days.</p>}
+      {news && !allDown && list.length === 0 && <p>No headlines on this topic in the last two weeks.</p>}
       <ul className="news">
         {list.slice(0, 12).map((i) => (
           <li key={i.url}>
