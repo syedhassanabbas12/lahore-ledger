@@ -125,7 +125,7 @@ export function CityMap({ projects, traffic }: { projects: Project[]; traffic: b
         </div>
       )}
       <div className="map" ref={box}>
-        {broken && <p className="map-msg">The map could not load. The project list above has the same information.</p>}
+        {broken && <p className="map-msg">The map could not load on this device. The project list above has the same information.</p>}
       </div>
     </section>
   );

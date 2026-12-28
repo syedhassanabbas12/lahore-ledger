@@ -39,5 +39,5 @@ Edit `data/projects.ts`. The rules are at the top of the file. Delays are counte
 ## Data
 
 Air and weather: Open-Meteo. The citywide figure is a model estimate, not a street reading.
-News: Dawn and Express Tribune RSS, filtered to Lahore.
+News: Daily Times, Express Tribune, ProPakistani and ARY News RSS, filtered to Lahore.
 Basemap: OpenFreeMap and OpenStreetMap contributors.
