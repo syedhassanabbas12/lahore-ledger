@@ -43,7 +43,8 @@ Edit `data/projects.ts`. The rules are at the top of the file. Delays are counte
 
 - **Border:** Lahore District, traced from OpenStreetMap relation 16117666 in December 2026. The LDA's 2050 urban boundary is not drawn, because no published map of it was found.
 - **North and South line:** approximate, from the older tehsil borders.
-- **MM Alam Road:** the street plan and most building outlines are traced from OpenStreetMap. Buildings south of Hussain Chowk, all heights, and every shop are invented.
+- **MM Alam Road:** in the first version, the street plan is from OpenStreetMap, and building outlines and heights are from Google Open Buildings, simplified to boxes. Every shop is invented.
+- **Buildings on the map:** 1.9 million outlines and heights inside Lahore District from Google Open Buildings (v3 outlines, 2.5D Temporal 2023 heights, CC BY 4.0). Checked against 92 buildings measured by hand at Mini Market: outlines line up, heights differ by 2.6 m on average, and towers come out much too low. Rebuild with `tools/city-buildings`; tiles are in `public/b`.
 - **Map markers and landmark models** were placed by hand and are approximate.
 - **Traffic coverage** in Lahore depends on TomTom and has not been tested.
 

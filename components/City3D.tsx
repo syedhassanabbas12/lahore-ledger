@@ -51,6 +51,13 @@ export function City3D({ projects, traffic }: { projects: Project[]; traffic: bo
         if (gone || !box.current) return;
         // Bundlers do not emit the library's worker file, so it is copied to /public at build time.
         ml.setWorkerUrl(`${location.origin}/maplibre-worker.mjs`);
+        // Building tiles are plain gzipped files in /public/b. A missing file means open land.
+        ml.addProtocol('houses', async ({ url }, stop) => {
+          const r = await fetch(url.replace('houses://', '/b/'), { signal: stop.signal });
+          if (r.status === 404) return { data: new ArrayBuffer(0) };
+          if (!r.ok) throw new Error(String(r.status));
+          return { data: await new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() };
+        });
         const m = new ml.Map({
           container: box.current, style: 'https://tiles.openfreemap.org/styles/positron',
           ...view(),
@@ -76,18 +83,26 @@ export function City3D({ projects, traffic }: { projects: Project[]; traffic: bo
     m.addSource('outside', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[70, 28], [78, 28], [78, 35], [70, 35], [70, 28]], border] } } });
     m.addLayer({ id: 'outside', type: 'fill', source: 'outside', paint: { 'fill-color': '#2b3338', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.62, 14, 0.4] } });
 
-    if (m.getSource('openmaptiles')) {
-      const height = ['coalesce', ['get', 'render_height'], 7] as unknown as number;
-      m.addLayer({
-        id: 'houses', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 13,
-        paint: {
-          'fill-extrusion-color': ['interpolate', ['linear'], height, 0, '#e6d5c6', 12, '#d9b49c', 30, '#c08a72', 70, '#8fa6b5'],
-          'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13, 0, 14, height],
-          'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 13, 0, 14, ['coalesce', ['get', 'render_min_height'], 0]],
-          'fill-extrusion-opacity': 0.94,
-        },
-      } as Parameters<MlMap['addLayer']>[0]);
-    }
+    // Every building: outlines and heights estimated by Google from satellite pictures.
+    m.addSource('houses', { type: 'vector', tiles: ['houses://{z}/{x}/{y}.bin'], minzoom: 13, maxzoom: 15, bounds: [74.0, 31.2, 74.66, 31.72],
+      attribution: '<a href="https://sites.research.google/gr/open-buildings/">Google Open Buildings</a> (CC BY 4.0)' });
+    const paint = (h: unknown) => ({
+      'fill-extrusion-color': ['interpolate', ['linear'], h, 3, '#eadccd', 8, '#dfc0a8', 15, '#cd9a80', 30, '#a9786a', 60, '#8fa6b5'],
+      'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13, 0, 13.8, h],
+      'fill-extrusion-opacity': 0.96,
+    });
+    m.addLayer({ id: 'houses', type: 'fill-extrusion', source: 'houses', 'source-layer': 'b', minzoom: 13, paint: paint(['/', ['get', 'h'], 2]) } as Parameters<MlMap['addLayer']>[0]);
+    // Google's estimate flattens towers, so tall ones that OpenStreetMap has measured are drawn over it.
+    if (m.getSource('openmaptiles')) m.addLayer({
+      id: 'towers', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 13,
+      filter: ['>=', ['coalesce', ['get', 'render_height'], 0], 24], paint: paint(['coalesce', ['get', 'render_height'], 7]),
+    } as unknown as Parameters<MlMap['addLayer']>[0]);
+    const tall = (e: { features?: { properties: Record<string, unknown> }[] }) => {
+      const q = e.features?.[0]?.properties; if (!q) return;
+      const h = q.h ? Number(q.h) / 2 : Number(q.render_height);
+      setCard({ title: `About ${Math.round(h)} m tall`, text: q.h ? 'Estimated by Google from 2023 satellite pictures. It can be a storey out, and towers come out too low.' : 'Height from OpenStreetMap.' });
+    };
+    m.on('click', 'houses', tall); m.on('click', 'towers', tall);
 
     m.addSource('wall', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: lahore.wall } } });
     m.addLayer({ id: 'wall', type: 'fill-extrusion', source: 'wall', paint: {

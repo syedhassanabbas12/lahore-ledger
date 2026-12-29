@@ -1,0 +1,1 @@
+curl -s --retry 3 https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level_4_gzip/391_buildings.csv.gz | gzip -dc | LC_ALL=C awk -F, 'NR==1||($1>=31.20&&$1<=31.713&&$2>=74.006&&$2<=74.655)' > gob/lahore.csv; echo done ${PIPESTATUS[@]} > gob/poly.done

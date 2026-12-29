@@ -17,7 +17,7 @@ export const road = new Path(street.main as XZ[]);
 
 function lay(): { houses: House[]; doors: Door[] } {
   const r = rand(47), houses: House[] = [];
-  const add = (x: number, z: number, w: number, d: number, deg: number) => {
+  const add = (x: number, z: number, w: number, d: number, deg: number, h: number) => {
     const a = (deg * Math.PI) / 180, n = road.near(x, z);
     // Door goes on whichever wall looks at the road.
     const dirs: [number, number, number, number][] = [[Math.cos(a), Math.sin(a), w / 2, d], [-Math.cos(a), -Math.sin(a), w / 2, d], [-Math.sin(a), Math.cos(a), d / 2, w], [Math.sin(a), -Math.cos(a), d / 2, w]];
@@ -27,17 +27,10 @@ function lay(): { houses: House[]; doors: Door[] } {
     x -= nx * push; z -= nz * push;
     if (Math.hypot(x - CHOWK[0], z - CHOWK[1]) < 40 + Math.max(w, d) / 2) return;
     if (houses.some((q) => Math.hypot(q.x - x, q.z - z) < (Math.min(q.w, q.d) + Math.min(w, d)) * 0.42)) return;
-    const big = w * d > 500;
-    houses.push({ x, z, w, d, a, h: 3.8 + 3.3 * Math.floor((big ? 2 : 1) + r() * (n.d < 45 ? 4 : 2)), tone: r(), door: { x: x + nx * half, z: z + nz * half, nx, nz, w: face } });
+    houses.push({ x, z, w, d, a, h, tone: r(), door: { x: x + nx * half, z: z + nz * half, nx, nz, w: face } });
   };
-  for (const [x, z, w, d, a] of street.buildings as number[][]) add(x, z, w, d, a);
-  // The map has few outlines south of Hussain Chowk, so that stretch is filled with invented buildings.
-  for (const side of [-1, 1]) for (let s = road.near(...CHOWK).s + 70; s < road.length - 25;) {
-    const w = 15 + r() * 12, d = 15 + r() * 10, p = road.point(s + w / 2), o = side * (KERB + 2.5 + d / 2);
-    const x = p.x - p.tz * o, z = p.z + p.tx * o;
-    if (!streets.some((q) => new Path(q.pts).near(x, z).d < q.w / 2 + w / 2)) add(x, z, w, d, (Math.atan2(p.tz, p.tx) * 180) / Math.PI);
-    s += w + 3 + r() * 4;
-  }
+  // Outlines and heights: Google Open Buildings, biggest first.
+  for (const [x, z, w, d, a, h] of street.buildings as number[][]) add(x, z, w, d, a, h);
   const doors: Door[] = [];
   for (const p of places) {
     const best = houses.filter((q) => !q.place).map((q) => ({ q, n: road.near(q.x, q.z) }))
