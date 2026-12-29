@@ -76,7 +76,7 @@ To rebuild, see `tools/mini-market`: `plan2.py` and `plan3.py` hold the traced p
 
 ## The Refresh button
 
-`POST /api/refresh` asks the air, weather, news and OpenStreetMap sources again and returns the lot. Each server asks for air and news at most once a minute, and for shop names at most once every 10 minutes, because the sources are free and shared. Without the button, air and news refresh by themselves within about half an hour, and shop names daily. Building heights, the street plan and the project list do not refresh: they are files in this repository.
+`POST /api/refresh` asks the air, weather and news sources again. `POST /api/refresh?only=places` asks OpenStreetMap for shop names, which can take 20 seconds or fail when its volunteer-run servers are busy; the old names then stay. Each server asks for air and news at most once a minute, and for shop names at most once every 10 minutes, because the sources are free and shared. Without the button, air and news refresh by themselves within about half an hour, and shop names daily. Building heights, the street plan and the project list do not refresh: they are files in this repository.
 
 ## Satellite view on the map
 

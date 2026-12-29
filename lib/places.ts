@@ -38,17 +38,21 @@ export function read(json: unknown): Place[] {
   });
 }
 
+async function ask(url: string, wait: number, stop: AbortSignal): Promise<Places> {
+  await new Promise<void>((ok, no) => { const t = setTimeout(ok, wait); stop.addEventListener('abort', () => { clearTimeout(t); no(new Error('not needed')); }, { once: true }); });
+  const r = await fetch(url, { method: 'POST', cache: 'no-store', signal: AbortSignal.any([stop, AbortSignal.timeout(22_000)]), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'LahoreLedger/1.0 (+https://lahore-ledger.vercel.app)' }, body: 'data=' + encodeURIComponent(QUERY) });
+  if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
+  const places = read(await r.json());
+  // A nearly empty answer means a server hiccup, not an empty street.
+  if (places.length < 25) throw new Error(`${new URL(url).host} sent ${places.length} places`);
+  return { at: Date.now(), live: true, places };
+}
+/** Ask the first server, bring in the next if it is slow, and take whichever answers first. */
 export async function fetchPlaces(): Promise<Places> {
-  for (const url of SERVERS) {
-    try {
-      const r = await fetch(url, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(9000), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'LahoreLedger/1.0 (+https://lahore-ledger.vercel.app)' }, body: 'data=' + encodeURIComponent(QUERY) });
-      if (!r.ok) continue;
-      const places = read(await r.json());
-      // A nearly empty answer means a server hiccup, not an empty street.
-      if (places.length >= 25) return { at: Date.now(), live: true, places };
-    } catch {}
-  }
-  throw new Error('No OpenStreetMap server answered');
+  const stop = new AbortController();
+  try { return await Promise.any(SERVERS.map((u, i) => ask(u, i * 3500, stop.signal))); }
+  catch (e) { console.warn('Shop names:', e instanceof AggregateError ? e.errors.map((x) => String(x?.message ?? x)).join('; ') : e); throw new Error('No OpenStreetMap server answered'); }
+  finally { stop.abort(); }
 }
 
 const cached = unstable_cache(fetchPlaces, ['places-v2'], { revalidate: 86_400, tags: ['places'] });

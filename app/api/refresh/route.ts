@@ -8,16 +8,22 @@ export const maxDuration = 40;
 
 // The sources are free and shared, so one server asks each of them at most this often, however many people press the button.
 const GAP = { quick: 60_000, places: 10 * 60_000 };
-const last = { quick: 0, places: 0 };
+const last = { quick: 0, places: 0, tried: 0 };
 let shops: Places | null = null;
 
-export async function POST() {
-  const now = Date.now(), quick = now - last.quick > GAP.quick, places = now - last.places > GAP.places;
-  if (quick) last.quick = now;
-  if (places) last.places = now;
-  const [air, news, got] = await Promise.all([
-    getAir(quick), getNews(quick),
-    places ? fetchPlaces().then((p) => { shops = p; revalidateTag('places', { expire: 0 }); return p; }).catch(() => { last.places = 0; return null; }) : shops,
-  ]);
-  return Response.json({ at: now, air, news, places: got ?? (await getPlaces()), placesOk: Boolean(got) }, { headers: { 'Cache-Control': 'no-store' } });
+/** `?only=places` for shop names, which can take 20 seconds; anything else for air, weather and news. */
+export async function POST(req: Request) {
+  const now = Date.now(), head = { headers: { 'Cache-Control': 'no-store' } };
+  if (new URL(req.url).searchParams.get('only') === 'places') {
+    if (now - last.places > GAP.places || !shops) {
+      if (now - last.tried < 15_000) return Response.json({ ok: false, places: shops ?? (await getPlaces()) }, head);
+      last.tried = now;
+      try { shops = await fetchPlaces(); last.places = now; revalidateTag('places', { expire: 0 }); }
+      catch { return Response.json({ ok: false, places: shops ?? (await getPlaces()) }, head); }
+    }
+    return Response.json({ ok: true, places: shops }, head);
+  }
+  const fresh = now - last.quick > GAP.quick; if (fresh) last.quick = now;
+  const [air, news] = await Promise.all([getAir(fresh), getNews(fresh)]);
+  return Response.json({ at: now, air, news }, head);
 }

@@ -56,10 +56,10 @@ export function MiniWalk({ cloth, night: startNight, cloths, onCloth, onClose }:
   async function refresh() {
     setFresh('busy');
     try {
-      const r = await fetch('/api/refresh', { method: 'POST' });
+      const r = await fetch('/api/refresh?only=places', { method: 'POST' });
       if (!r.ok) throw new Error(String(r.status));
-      const d = (await r.json()) as { places: Places; placesOk: boolean };
-      if (!d.placesOk) throw new Error('places');
+      const d = (await r.json()) as { places: Places; ok: boolean };
+      if (!d.ok) throw new Error('places');
       setShopsOn(game.current?.setPlaces(d.places.places) ?? []); setFresh({ at: d.places.at, live: true });
     } catch { setFresh('failed'); }
   }
@@ -121,7 +121,7 @@ export function MiniWalk({ cloth, night: startNight, cloths, onCloth, onClose }:
                 <h3>Along the road, north to south</h3>
                 <ul>{shopsOn.map((p) => <li key={`${p.n}${p.z}`}><button onClick={() => { game.current?.visit(p); setList(false); }}><span><b>{p.n}</b></span></button></li>)}</ul>
                 <div className="fresh"><button onClick={refresh} disabled={fresh === 'busy'}><svg viewBox="0 0 24 24" aria-hidden="true" className={fresh === 'busy' ? 'spin' : ''}><path d="M20 11a8 8 0 1 0-2.3 6.2M20 5v6h-6" /></svg>{fresh === 'busy' ? 'Refreshing…' : 'Refresh shop names'}</button>
-                  <p role="status">{fresh === 'failed' ? 'OpenStreetMap did not answer. The names you had are still here.' : fresh && fresh !== 'busy' ? `Names from OpenStreetMap, ${day(fresh.at)}.` : ''}</p></div>
+                  <p role="status">{fresh === 'failed' ? 'OpenStreetMap is busy, so these are the names from before. Try again in a minute.' : fresh && fresh !== 'busy' ? `Names from OpenStreetMap, ${day(fresh.at)}.` : ''}</p></div>
                 <p className="fine">Wrong or missing shop? Correct it on <a href="https://www.openstreetmap.org/#map=18/31.5120/74.3508" target="_blank" rel="noreferrer">OpenStreetMap</a>, then refresh. Its volunteers’ names may be out of date.</p>
                 <p className="fine">Streets, plots and trees traced from Esri World Imagery (Vantor, 8 October 2025). Building heights, and outlines south of Mini Market, from Google Open Buildings (CC BY 4.0). Shop names © OpenStreetMap contributors. Fronts and interiors are imagined. Not linked to any shop shown.</p>
                 <button className="plain" onClick={() => setList(false)}>Keep walking</button>
