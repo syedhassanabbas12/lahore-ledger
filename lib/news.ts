@@ -38,11 +38,11 @@ export function parseFeed(xml: string, source: string, now: number): Item[] {
   });
 }
 
-export async function getNews(): Promise<News> {
+export async function getNews(fresh = false): Promise<News> {
   const now = Date.now();
   const got = await Promise.allSettled(
     feeds.map(async (f) => {
-      const r = await fetch(f.url, { next: { revalidate: 900 }, signal: AbortSignal.timeout(8000) } as RequestInit);
+      const r = await fetch(f.url, { ...(fresh ? { cache: 'no-store' } : { next: { revalidate: 900 } }), signal: AbortSignal.timeout(8000) } as RequestInit);
       if (!r.ok) throw new Error(String(r.status));
       return parseFeed(await r.text(), f.source, now);
     }),

@@ -35,20 +35,21 @@ export function skyWord(code: number | null, vis: number | null): string | null 
   return code === 0 ? 'Clear' : code <= 2 ? 'Partly cloudy' : code === 3 ? 'Cloudy' : 'Fog';
 }
 
-async function json(url: string, revalidate: number): Promise<any> {
-  const r = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(8000) } as RequestInit);
+async function json(url: string, revalidate: number, fresh: boolean): Promise<any> {
+  const r = await fetch(url, { ...(fresh ? { cache: 'no-store' } : { next: { revalidate } }), signal: AbortSignal.timeout(8000) } as RequestInit);
   if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
   return r.json();
 }
 
-export async function getAir(): Promise<Air> {
+/** `fresh` skips the saved copy and asks the sources again. */
+export async function getAir(fresh = false): Promise<Air> {
   const where = 'latitude=31.5204&longitude=74.3587&timezone=Asia%2FKarachi';
   const token = process.env.WAQI_TOKEN;
   const [air, weather, waqi] = await Promise.allSettled([
-    json(`https://air-quality-api.open-meteo.com/v1/air-quality?${where}&current=us_aqi,pm2_5&hourly=us_aqi&forecast_days=2`, 1800),
-    json(`https://api.open-meteo.com/v1/forecast?${where}&current=temperature_2m,visibility,weather_code&hourly=temperature_2m&forecast_days=2`, 1800),
+    json(`https://air-quality-api.open-meteo.com/v1/air-quality?${where}&current=us_aqi,pm2_5&hourly=us_aqi&forecast_days=2`, 1800, fresh),
+    json(`https://api.open-meteo.com/v1/forecast?${where}&current=temperature_2m,visibility,weather_code&hourly=temperature_2m&forecast_days=2`, 1800, fresh),
     token
-      ? json(`https://api.waqi.info/map/bounds/?latlng=31.25,74.10,31.72,74.62&token=${token}`, 900)
+      ? json(`https://api.waqi.info/map/bounds/?latlng=31.25,74.10,31.72,74.62&token=${token}`, 900, fresh)
       : Promise.resolve(null),
   ]);
 

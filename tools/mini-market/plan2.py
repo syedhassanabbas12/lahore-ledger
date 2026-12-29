@@ -113,8 +113,19 @@ B2=[
 ]
 UNSEEN={'g11','g12','g13','g14','g15'}  # south-west edge, beyond the closely checked photo: stand-ins
 FARIDS={q['id'] for q in B2 if not q.get('top') and not q.get('multi') and q['id'] not in('glassy','seven','annex','s12','s13','mosque','mosqueW','s4','n20','taipei1','taipei2','s9','s1','gate','off1','off2','h3','s10','s11','chatback')}
+# Heights follow Google Open Buildings (Dec 2026, after a resident found Google closer). Thin annexes, sheds and gate cabins,
+# where Google's outline is really the neighbour's, keep the photo estimate. Bases keep the lean they were traced with.
+from shapely.geometry import Polygon as _P
+import json as _j,os as _o
+_N=[(_P(a['p']).buffer(0),a['h']) for a in _j.load(open(_o.path.dirname(_o.path.abspath(__file__))+'/gob/near.json')) if a['h']>=2.4]
+KEEPH={'annex','g8','shed','gate','mw','tenthlow','mosqueW'}|UNSEEN;CHANGED=[]
 for q in B2:
-    h=q['h'];q['fl']=max(1,round((h-4.4)/3.35)+1);q['p']=q.get('poly') or [(x+LEAN[0]*h,z+LEAN[1]*h) for x,z in q['r']];q.setdefault('top',None)
+    h=q['h'];q['p']=q.get('poly') or [(x+LEAN[0]*h,z+LEAN[1]*h) for x,z in q['r']];g=_P(q['p']).buffer(0)
+    if q['id'] in KEEPH: continue
+    a=[(g.intersection(p).area,k) for p,k in _N if p.intersects(g)];t=sum(v for v,_ in a)
+    if t>.35*g.area: q['h']=round(max(3.6,sum(v*k for v,k in a)/t),1);CHANGED.append((q['id'],h,q['h']))
+for q in B2:
+    h=q['h'];q['fl']=max(1,round((h-4.4)/3.35)+1);q.setdefault('top',None)
     if q['id'] in FARIDS:q['far']=1
 # ---- streets, by their traced edges
 MED_S=[(6,30),(9,43),(12,58),(16,73),(20,90),(24,108),(28.5,128),(32.5,150),(36,165),(41,190),(46,212),(51,235),(56,258)]

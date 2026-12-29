@@ -100,11 +100,11 @@ export function Walk() {
         <h1>MM Alam Road</h1>
         {state === 'broken' ? <p>The walk needs 3D graphics, and this browser has them switched off. Try the site in Chrome or Safari.</p> : (
           <>
-            <p>Mini Market and Doongi Ground, traced from a satellite photo, with building heights measured from their shadows.</p>
+            <p>The whole road, from Mini Market past Hussain Chowk to Firdous Market. Streets traced from a satellite photo, building heights from Google.</p>
             <fieldset><legend>Your kameez</legend>{cloths.map((c, i) => <button key={c} aria-label={names[i]} aria-pressed={c === cloth} style={{ background: c }} onClick={() => wear(c)} />)}</fieldset>
             <button className="main" onClick={() => setMini(true)} disabled={state === 'loading'}>Start walking</button>
-            <button className="alt" onClick={begin} disabled={state === 'loading'}>{state === 'loading' ? 'Loading…' : 'Walk the whole road, first version'}</button>
-            <p className="tiny">Traced from Esri World Imagery (Vantor, October 2025). Shop names © OpenStreetMap contributors. Fronts and interiors are imagined.</p>
+            <button className="alt" onClick={begin} disabled={state === 'loading'}>{state === 'loading' ? 'Loading…' : 'Try the first cartoon version'}</button>
+            <p className="tiny">Traced from Esri World Imagery (Vantor, October 2025). Heights: Google Open Buildings. Shop names © OpenStreetMap contributors. Fronts and interiors are imagined.</p>
           </>
         )}
       </div>

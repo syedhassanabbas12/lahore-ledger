@@ -1,9 +1,10 @@
 import bpy,pickle,numpy as np,math,sys,time,cv2,json
 sys.path.insert(0,'/home/claude/mm')
+SECN=next((a[4:] for a in sys.argv if a.startswith('sec=')),'');OUT='out'+SECN;import os;os.makedirs(OUT,exist_ok=True)
 SP=int(sys.argv[1]);RES=int(sys.argv[2]);NOB='nobake' in sys.argv
-S=pickle.load(open('scene.pkl','rb'));from kit import SC
+S=pickle.load(open(f'scene{SECN}.pkl','rb'));from kit import SC
 NOLM={'glass','lit','letters','lamp','wire','leaf','water','menu'}|{f'bill{i}' for i in range(4)}
-GA=(-155,-120,382)  # ground atlas: x0,z0,size
+GA=tuple(S['GA']) if SECN else (-155,-120,382)  # ground atlas: x0,z0,size
 gx=lambda P:np.stack([(P[:,0]-GA[0])/GA[2],1-(P[:,2]-GA[1])/GA[2]],1)
 FLAT={'lane','asphalt','slab','paver','dust','grass'}
 def nrm(p): n=np.cross(p[1]-p[0],p[-1]-p[0]);l=np.linalg.norm(n);return n/l if l>1e-9 else np.array([0,1.,0])
@@ -15,7 +16,10 @@ charts=[]
 def add(key,p,uv,uv2,col,chart=None):
     m=M.setdefault(key,dict(v=[],u=[],w=[],c=[],f=[]));s=len(m['v']);m['v']+=list(p);m['u']+=list(uv);m['w']+=list(uv2);m['c']+=[col]*len(p);m['f'].append(tuple(range(s,s+len(p))))
     if chart is not None: charts.append((chart[0],chart[1],m,s))
-def cell(p): c=p.mean(0);return ('n' if c[2]<0 else 's' if c[2]<88 else 'z')+('w' if c[0]<-22 else 'e' if c[0]<62 else 'f')
+def cell(p):
+    c=p.mean(0)
+    if SECN: return 'z'+str(int((c[2]-GA[1])/75))
+    return ('n' if c[2]<0 else 's' if c[2]<88 else 'z')+('w' if c[0]<-22 else 'e' if c[0]<62 else 'f')
 for mat,l in S['q'].items():
     for p,col,uv,lm in l:
         n=nrm(p);u=np.array([(0,0),(1,0),(1,1),(0,1)])*np.array([uv[2]-uv[0],uv[3]-uv[1]])+[uv[0],uv[1]] if uv else mapuv(p,n,SC.get({'lane':'asphalt'}.get(mat,mat),1))
@@ -44,7 +48,7 @@ for _ in range(14):
     m=(lo+hi)/2
     if pack(m)[0]<=RES-2: lo=m
     else: hi=m
-_,out=pack(lo);np.save('out/charts.npy',out.astype('i4'));print('texels per metre %.1f'%lo)
+_,out=pack(lo);np.save(OUT+'/charts.npy',out.astype('i4'));print('texels per metre %.1f'%lo)
 for i,(cw,ch,m,s) in enumerate(charts):
     x,y,w,h=out[i];q=[(x+.5,y+.5),(x+w-.5,y+.5),(x+w-.5,y+h-.5),(x+.5,y+h-.5)]
     if swap[i]: q=[q[0],q[3],q[2],q[1]]
@@ -65,7 +69,7 @@ def mesh(name,v,f,u=None,w=None,c=None,ma=None):
     o=bpy.data.objects.new(name,me);sc.collection.objects.link(o);return o
 OB={k:mesh('_'.join(k),m['v'],m['f'],m['u'],m['w'],m['c'],mat(k[0])) for k,m in M.items()}
 print('tris',sum(len(q)-2 for m in M.values() for q in m['f']),'objects',len(OB))
-json.dump(dict(cars=S['CARS'],trees=[[round(x,2),round(z,2),round(s,2)] for x,z,s in S['TREES']],walls=S['walls'],doors=S['HOT'],lamps=[[round(x,2),round(y,2),round(z,2)] for x,y,z in S['LAMPS']],roads=S['roads'],foot=S['foot'],ground=GA,paths=S['PATHS'],rd=S['rd'],sunk=S['sunk']),open('out/street.json','w'))
+json.dump(dict(cars=S['CARS'],trees=[[round(x,2),round(z,2),round(s,2)] for x,z,s in S['TREES']],walls=S['walls'],doors=S['HOT'],lamps=[[round(x,2),round(y,2),round(z,2)] for x,y,z in S['LAMPS']],roads=S['roads'],foot=S['foot'],ground=GA,paths=S['PATHS'],rd=S['rd'],sunk=S['sunk'],signs=S.get('signs',[])),open(OUT+'/street.json','w'))
 if not NOB:
     sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=SP;sc.cycles.max_bounces=3;sc.cycles.diffuse_bounces=3;sc.cycles.use_denoising=False;sc.render.bake.margin=1;sc.render.bake.use_clear=True
     img=bpy.data.images.new('bk',RES,RES,float_buffer=True,alpha=False);img.colorspace_settings.name='Non-Color'
@@ -92,6 +96,8 @@ if not NOB:
     for x,z,a,k in S['CARS']:
         if k=='bike': bx((x,.35,z),(.12,.6,.85),a)
         else: bx((x,.36,z),(.8,.7,2.05),a)
+    for p_,h_ in S.get('OCC',[]):
+        s=len(cv);n=len(p_);cv.extend([(x,0,z) for x,z in p_]+[(x,h_,z) for x,z in p_]);cf.append(tuple(range(s+n,s+2*n)));cf.extend([(s+i,s+(i+1)%n,s+n+(i+1)%n,s+n+i) for i in range(n)])
     CP=mesh('CP',cv or [(0,-9,0),(1,-9,0),(0,-9,1)],cf or [(0,1,2)],ma=pr)
     for x,z,s in S['TREES']:
         rs=np.random.default_rng(int(abs(x*77+z*13)))
@@ -111,10 +117,10 @@ if not NOB:
             CP.hide_render=False
             bpy.ops.object.select_all(action='DESELECT');J.select_set(True);bpy.context.view_layer.objects.active=J
             bpy.ops.object.bake(type='DIFFUSE');a=np.array(img.pixels[:],'f4').reshape(RES,RES,-1)[...,:3].mean(2)[::-1];ch.append(a);print(nm,ps,'%.0fs'%(time.time()-t),'median lit %.3f p95 %.3f'%(np.median(a[a>1e-4]) if (a>1e-4).any() else 0,np.percentile(a,95)),flush=True)
-        np.save(f'out/bake{nm}.npy',np.dstack(ch))
+        np.save(f'{OUT}/bake{nm}.npy',np.dstack(ch))
     for o in list(bpy.data.objects):
         if o not in OB.values(): bpy.data.objects.remove(o)
     for o in OB.values(): o.hide_render=False
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath='out/raw.glb',export_format='GLB',export_yup=True,export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_normals=True,export_materials='EXPORT',export_animations=False)
-import os;print('glb',os.path.getsize('out/raw.glb')/1e6)
+bpy.ops.export_scene.gltf(filepath=OUT+'/raw.glb',export_format='GLB',export_yup=True,export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_normals=True,export_materials='EXPORT',export_animations=False)
+import os;print('glb',os.path.getsize(OUT+'/raw.glb')/1e6)

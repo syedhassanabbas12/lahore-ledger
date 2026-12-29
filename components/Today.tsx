@@ -36,6 +36,20 @@ export function Today({ projects }: { projects: Project[] }) {
     return () => clearInterval(id);
   }, []);
 
+  const [fresh, setFresh] = useState<'idle' | 'busy' | 'failed' | number>('idle');
+  const [shops, setShops] = useState(true);
+  async function refresh() {
+    setFresh('busy');
+    try {
+      const r = await fetch('/api/refresh', { method: 'POST' });
+      if (!r.ok) throw new Error(String(r.status));
+      const d = (await r.json()) as { at: number; air: Air; news: News; placesOk: boolean };
+      if (d.air.aqi !== null || d.air.temp !== null) { setAir(d.air); setFailed(d.air.aqi === null); }
+      if (d.news.items.length) setNews(d.news);
+      setShops(d.placesOk); setFresh(d.at);
+    } catch { setFresh('failed'); }
+  }
+
   const now = mounted ? Date.now() : 0;
   const s = now ? sun(now) : null;
   const b = air?.aqi != null ? band(air.aqi) : null;
@@ -69,6 +83,11 @@ export function Today({ projects }: { projects: Project[] }) {
           </ol>
         )}
       </section>
+
+      <div className="fresh">
+        <button onClick={refresh} disabled={fresh === 'busy'}><svg viewBox="0 0 24 24" aria-hidden="true" className={fresh === 'busy' ? 'spin' : ''}><path d="M20 11a8 8 0 1 0-2.3 6.2M20 5v6h-6" /></svg>{fresh === 'busy' ? 'Refreshing…' : 'Refresh'}</button>
+        <p role="status">{fresh === 'failed' ? 'Could not refresh. Check your connection and try again.' : typeof fresh === 'number' ? `Air, weather and news updated at ${new Date(fresh).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Karachi' })}.${shops ? ' Shop names on MM Alam Road too.' : ' Shop names could not be updated.'}` : 'Gets the latest air, weather, news and shop names.'}</p>
+      </div>
 
       <Link className="walk" href="/walk"><span><b>MM Alam Road</b><small>Take a walk</small></span><span lang="ur" dir="rtl">ایم ایم عالم روڈ</span></Link>
 

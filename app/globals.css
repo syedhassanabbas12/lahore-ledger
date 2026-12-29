@@ -135,3 +135,10 @@ em.unconfirmed, .big.unconfirmed { color: var(--wait); } em.planned, em.building
 .note small { display: block; margin-top: 4px; opacity: .75; } .where .fine { margin: 10px 0; font-size: .82rem; color: var(--soft); }
 .where li button > span:only-child { margin-left: 0; color: var(--ink); }
 .block .road { fill: #ffffff9c; stroke: none; }
+
+.fresh { display: flex; align-items: center; gap: 12px; margin: 14px 0 6px; } .fresh p { font-size: .85rem; color: var(--soft); }
+.fresh button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink); font-weight: 600; } .fresh button:disabled { opacity: .7; }
+.fresh svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .spin { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+.where h3 { margin: 16px 0 2px; font-size: .95rem; color: var(--soft); font-weight: 600; } .where .fresh { margin-top: 12px; }
+.busy { position: absolute; left: 12px; top: calc(68px + env(safe-area-inset-top)); max-width: calc(100% - 150px); padding: 8px 14px; border-radius: 8px; background: #0b0d18cc; color: #fff; font-size: .9rem; }
