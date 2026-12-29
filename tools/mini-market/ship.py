@@ -28,7 +28,7 @@ for k in 'asphalt paver slab plaster concrete brick stone grass dust marble wood
 E='/home/claude/assets/ez/package/src/lib/assets/'
 Image.open(E+'leaves/oak_color.png').convert('RGBA').resize((512,512),Image.LANCZOS).save(P+'leaf.webp',quality=82,method=6)
 Image.open(E+'bark/oak_color_1k.jpg').convert('RGB').resize((512,512),Image.LANCZOS).save(P+'bark.webp',quality=75,method=6)
-for n in('street','cars','people','trees'): open(P+n+'.glb','wb').write(open(f'out/{n}.glb','rb').read())
+for n in('street','people','trees'): open(P+n+'.glb','wb').write(open(f'out/{n}.glb','rb').read())
 d=json.load(open('out/street.json'));json.dump(d,open(P+'street.json','w'),separators=(',',':'))
-json.dump(dict(foot=[[[round(x),round(z)] for x,z in p] for i,p,h in d['foot'] if min(abs(x)+abs(z) for x,z in p)<150],roads=[dict(w=w,p=[[round(x),round(z)] for x,z in p]) for n,w,p in d['roads']],doors=[dict(id=q['id'],x=q['door'][0],z=q['door'][1]) for q in d['doors']]),open('/home/claude/lahore-ledger/data/mini-map.json','w'),separators=(',',':'))
+json.dump(dict(foot=[[[round(x),round(z)] for x,z in p] for i,p,h in d['foot']],rd=[[[round(x),round(z)] for x,z in r] for r in d['rd'] if len(r)>4],doors=[dict(id=q['id'],x=q['door'][0],z=q['door'][1]) for q in d['doors']]),open('/home/claude/lahore-ledger/data/mini-map.json','w'),separators=(',',':'))
 print('total MB',sum(os.path.getsize(P+f) for f in os.listdir(P))/1e6);print(sorted([(os.path.getsize(P+f)//1000,f) for f in os.listdir(P)])[-9:])

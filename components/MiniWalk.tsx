@@ -64,7 +64,7 @@ export function MiniWalk({ cloth, night: startNight, cloths, onCloth, onClose }:
       {state !== 'on' && (
         <div className="wait" role="status">
           {state === 'broken' ? <><p>The walk could not start. It needs a recent phone or computer with 3D graphics.</p><button onClick={onClose}>Go back</button></>
-            : <><b>Mini Market</b><progress max={1} value={pc} /><p>{pc < 1 ? 'Loading the street, about 12 MB' : 'Setting up the light'}</p></>}
+            : <><b>Mini Market</b><progress max={1} value={pc} /><p>{pc < 1 ? 'Loading the street, about 11 MB' : 'Setting up the light'}</p></>}
         </div>
       )}
       {state === 'on' && (
@@ -78,12 +78,11 @@ export function MiniWalk({ cloth, night: startNight, cloths, onCloth, onClose }:
           </div>
           {!room && (
             <button className="mini block" onClick={() => setList(true)} aria-label="Shops you can go into">
-              <svg viewBox="-92 -80 190 190" aria-hidden="true">
+              <svg viewBox="-120 -105 330 330" aria-hidden="true">
                 {info.foot.map((p, i) => <polygon key={i} points={poly(p)} />)}
-                {info.roads.map((r, i) => <polyline key={i} points={poly(r.p)} strokeWidth={r.w * 2} />)}
-                <circle className="ring" r="18.8" />
-                {info.doors.map((d) => <circle key={d.id} cx={d.x} cy={d.z} r="5" className={seen.includes(d.id) ? 'seen' : ''} />)}
-                <g ref={you}><path d="M0 -10 L6.5 7 L0 3.4 L-6.5 7z" /></g>
+                <path className="road" fillRule="evenodd" d={info.rd.map((r) => `M${r.map((q) => q.join(' ')).join('L')}Z`).join('')} />
+                {info.doors.map((d) => <circle key={d.id} cx={d.x} cy={d.z} r="6" className={seen.includes(d.id) ? 'seen' : ''} />)}
+                <g ref={you}><path d="M0 -17 L11 12 L0 6 L-11 12z" /></g>
               </svg>
               <span>{seen.length} of {shops.length} visited</span>
             </button>
@@ -96,7 +95,7 @@ export function MiniWalk({ cloth, night: startNight, cloths, onCloth, onClose }:
               <div>
                 <h2>Go to</h2>
                 <ul>{shops.map((p) => <li key={p.id}><button onClick={() => { game.current?.ride(p.id); setList(false); }}><span><b>{p.name}</b><small>{p.kind}{seen.includes(p.id) ? ', visited' : ''}</small></span></button></li>)}</ul>
-                <p className="fine">Shop names and plots are from OpenStreetMap, © its contributors, and may be out of date. Building fronts and interiors are imagined. Not linked to any shop shown.</p>
+                <p className="fine">Streets, buildings and trees traced from Esri World Imagery (Vantor, 8 October 2025). Shop names from OpenStreetMap, © its contributors, and may be out of date. Shop fronts and interiors are imagined. Not linked to any shop shown.</p>
                 <button className="plain" onClick={() => setList(false)}>Keep walking</button>
               </div>
             </div>

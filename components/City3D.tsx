@@ -28,6 +28,7 @@ export function City3D({ projects, traffic }: { projects: Project[]; traffic: bo
   const [broken, setBroken] = useState(false);
   const [show, setShow] = useState<Show>('landmarks');
   const [split, setSplit] = useState(false);
+  const [photo, setPhoto] = useState(false);
   const [card, setCard] = useState<Card | null>(null);
   const [stations, setStations] = useState<Station[] | null>(null);
   const area = useArea();
@@ -68,6 +69,10 @@ export function City3D({ projects, traffic }: { projects: Project[]; traffic: bo
 
   function build(m: MlMap) {
     const border = lahore.border as [number, number][];
+    // Loaded only when asked for: a hidden layer fetches no tiles.
+    m.addSource('photo', { type: 'raster', tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg'], tileSize: 256, maxzoom: 14,
+      attribution: '<a href="https://cloudless.eox.at">EOxCloudless https://cloudless.eox.at</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)' });
+    m.addLayer({ id: 'photo', type: 'raster', source: 'photo', layout: { visibility: 'none' }, paint: { 'raster-brightness-min': 0.06, 'raster-contrast': 0.08 } });
     m.addSource('outside', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[70, 28], [78, 28], [78, 35], [70, 35], [70, 28]], border] } } });
     m.addLayer({ id: 'outside', type: 'fill', source: 'outside', paint: { 'fill-color': '#2b3338', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.62, 14, 0.4] } });
 
@@ -152,6 +157,7 @@ export function City3D({ projects, traffic }: { projects: Project[]; traffic: bo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, show, stations, area]);
 
+  useEffect(() => { if (ready) map.current?.setLayoutProperty('photo', 'visibility', photo ? 'visible' : 'none'); }, [ready, photo]);
   useEffect(() => { if (ready) map.current?.setLayoutProperty('split', 'visibility', split ? 'visible' : 'none'); }, [ready, split]);
 
   useEffect(() => {
@@ -194,6 +200,7 @@ export function City3D({ projects, traffic }: { projects: Project[]; traffic: bo
       {!ready && !broken && <p className="city-msg" role="status">Building Lahore…</p>}
       <div className="float">
         {kinds.map(([id, t]) => <button key={id} aria-pressed={show === id} onClick={() => { setShow(id); setCard(null); }}>{t}</button>)}
+        <button aria-pressed={photo} onClick={() => setPhoto(!photo)}>Satellite</button>
         <button onClick={() => { setCard(borderCard); if (map.current) whole(map.current, window.innerWidth < 760 ? 230 : 0); }}>Border</button>
         {area && <button onClick={() => map.current?.flyTo({ center: area.at, zoom: 14.6, pitch: 60, duration: 2600 })}>{area.name}</button>}
       </div>

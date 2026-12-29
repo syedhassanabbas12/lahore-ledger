@@ -1,10 +1,12 @@
 import bpy, math, json, sys, numpy as np
 sys.path.insert(0,'/home/claude/mm')
-from kit import *; from plan import *
+from kit import *; from plan2 import *
 from shapely.geometry import LineString,Polygon,Point,box as sbox
 from shapely.ops import unary_union
 from mathutils.geometry import delaunay_2d_cdt
 from mathutils import Vector
+BLD=B2;TR=list(TREES)
+from shapely.affinity import scale as sc_
 b=B(); rng=np.random.default_rng(12); LAMPS=[]; HOT=[]; SIGNS=[]; TREES=[]; CARS=[]
 Y0=.15; G=4.4; FH=3.35
 pick=lambda l:l[int(rng.integers(len(l)))]
@@ -192,7 +194,7 @@ def bay(f,u0,u1,y0,y1,st,col,k,far):
     elif st=='masjid':
         m=w*.2;f.rect(u0,u1,y0,y1,0,'plaster',col);c=(u0+u1)/2;r=w*.3;top=y1-.5
         pts=[(c-r,y0+.5),(c+r,y0+.5),(c+r,top-r*1.1)]+[(c+r*math.cos(t),top-r*1.1+r*1.1*math.sin(t)) for t in np.linspace(.2,math.pi-.2,7)]+[(c-r,top-r*1.1)]
-        for i in range(len(pts)): p,q=pts[i],pts[(i+1)%len(pts)];b.tri([P(c,(y0+top)/2,.02),P(p[0],p[1],.02),P(q[0],q[1],.02)],'paint','#2e5a4c')
+        for i in range(len(pts)): p,q=pts[i],pts[(i+1)%len(pts)];b.tri([P(c,(y0+top)/2,.02),P(p[0],p[1],.02),P(q[0],q[1],.02)],'paint','#4a5450')
     else:
         m=w*.22
         if k%5==2 and not far: # balcony with railing and washing-machine-white AC unit
@@ -217,7 +219,7 @@ for q in BLD:
         if np.dot(d,u)<0: A,C=C,A
         f.at=np.array([A[0],0,A[1]]);E.append((f,float(np.hypot(*d)),n))
     want=SEG[q.get('tw','N' if q['id']=='khaadi' else 'W')];front=max(range(len(E)),key=lambda i:E[i][2]@np.array(want)+(.0 if E[i][1]>6 else -1));fronts={front:q.get('multi') or ([q['top']] if q['top'] else None)}
-    if 'side' in q: fronts[q['side'][0]]=q['side'][1] if isinstance(q['side'][1],list) else [q['side'][1]]
+    if 'side' in q: fronts[max(range(len(E)),key=lambda i:E[i][2]@np.array(SEG[q['side'][0]]))]=q['side'][1] if isinstance(q['side'][1],list) else [q['side'][1]]
     for i,(f,L,n) in enumerate(E):
         col=q['col'];st=q['st'];wm={'glass':'acp','acp':'acp','brick':'brick','stone':'stone','stucco':'plaster','masjid':'plaster'}[st]
         shops=fronts.get(i)
@@ -244,29 +246,57 @@ for q in BLD:
             f.cyl(.35,.09,.06,0,H,'paint',tint(col,.8),6,cap=False)
     c=pg.representative_point();c=np.array([c.x,c.y])
     pv=[Vector(v) for v in p];tv,_,tf,*_=delaunay_2d_cdt(pv,[],[list(range(len(p)))],1,1e-4)
-    for t in tf: b.tri([(tv[i][0],H,tv[i][1]) for i in t],'concrete','#b5ab9c')
+    up_=lambda T_: T_ if np.cross(np.array(T_[1])-T_[0],np.array(T_[2])-T_[0])[1]>0 else T_[::-1]
+    for t in tf: b.tri(up_([(tv[i][0],H,tv[i][1]) for i in t]),'concrete',q.get('roof','#b5ab9c'))
     # roof clutter
     f=F(b,c,E[front][2]);
-    if q['st']!='masjid':
-        for s in range(1 if far else 3):
-            u,o=rng.uniform(-3,3),rng.uniform(-3,3);t=pick(['#1f5f9e','#222426','#2b6da8']);f.box(u-.6,u+.6,H,H+.5,o-.6,o+.6,'brick','#fff','FBLR',.4);f.cyl(u,o,.58,H+.5,H+1.7,'paint',t,12);f.cyl(u,o,.58,H+1.7,H+1.95,'paint',t,12,.2)
-        f.box(-1.6,1.6,H,H+2.5,-4.5,-1.6,'plaster','#d9d0c0',lm=.5)
-    else:
-        for u,o,r in((0,0,4.2),(-9,0,2.4),(9,0,2.4)):
-            f.cyl(u,o,r,H,H+1.4,'plaster','#f4f1e9',20,cap=False);N=7
-            for k in range(N): a0,a1=[math.pi/2*x/N for x in(k,k+1)];bul=1.04;f.cyl(u,o,r*bul*math.cos(a0)**.8,H+1.4+r*1.12*math.sin(a0),H+1.4+r*1.12*math.sin(a1),'paint','#e9ece6' if r<4 else '#3f7d6c',20,max(.03,r*bul*math.cos(a1)**.8 if k<N-1 else .03),cap=False)
-            f.cyl(u,o,.05,H+1.4+r*1.12,H+3+r*1.12,'metal','#d8b45a',6)
-        for u in(-19,19):
-            f.cyl(u,9,1.3,0,H+8,'plaster','#f4f1e9',12,1.05);f.cyl(u,9,1.8,H+8,H+8.5,'concrete','#e8e3d8',12);f.cyl(u,9,.95,H+8.5,H+11.3,'plaster','#f4f1e9',12);f.cyl(u,9,1.25,H+11.3,H+12.3,'paint','#3f7d6c',12,.75);f.cyl(u,9,.75,H+12.3,H+13.6,'paint','#3f7d6c',12,.03);f.wall(u-1.2,u+1.2,10)
-# ---------- ground
-DOM=sbox(-200,-160,175,300);bl=unary_union(foot)
-road=unary_union([LineString(p).buffer(w,cap_style=2,join_style=1) for _,w,p in ROADS]);ring=Point(0,0).buffer(23.2,48);isle=Point(0,0).buffer(14.6,40)
-road=road.difference(Point(0,0).buffer(20)).union(ring).difference(isle).buffer(1.6,join_style=1).buffer(-1.6,join_style=1).intersection(DOM)
-slim=[g for g in(DOM.difference(road)).geoms]
-green=Polygon(GREEN[0]).difference(road.buffer(3.2));med=[g for g in slim if g.area<900 and g.distance(Point(0,0))>5 and not g.intersects(bl) and g.buffer(-3.6).is_empty];medu=unary_union(med) if med else Polygon()
-walk=road.buffer(2.6,join_style=1).intersection(DOM).difference(road).difference(medu).difference(isle).difference(bl)
-plots=unary_union([p.buffer(17,join_style=2) for p,q in zip(foot,BLD) if not q.get('far')]).buffer(5).buffer(-5).difference(road).difference(walk).difference(medu).difference(isle).difference(bl).difference(green)
-soil=DOM.difference(unary_union([road,walk,plots,medu,isle,green.buffer(0)]))
+    sol=q.get('solar',0)
+    if sol: # panels in tilted rows, where the photo shows them
+        x0,z0,x1,z1=pg.bounds;ca,sa=E[front][2];U=np.array([-sa,ca]) if abs(sa)>abs(ca) else np.array([ca,sa]);U=U/np.hypot(*U);N=np.array([-U[1],U[0]]);N=N if N[1]>0 else -N
+        lim=dict([(1,.55),(2,1),(3,.55)])[sol];C0=c
+        for v in np.arange(-22,22,2.1):
+            for u in np.arange(-22,22,1.08):
+                m=C0+U*u+N*v
+                if not pg.buffer(-1.3).contains(Point(m)) : continue
+                rel=(m[1]-z0)/(z1-z0)
+                if sol==1 and rel>.55 or sol==3 and rel<.45: continue
+                P=lambda a,b_,y:(m[0]+U[0]*a+N[0]*b_,H+y,m[1]+U[1]*a+N[1]*b_);w=[P(-.52,.8,.45),P(.52,.8,.45),P(.52,-.8,1.05),P(-.52,-.8,1.05)]
+                w=w if np.cross(np.array(w[1])-w[0],np.array(w[2])-w[0])[1]>0 else w[::-1]
+                b.quad(w,'solar','#ffffff',(0,0,1,1),.3)
+        b.quad([P(0,0,0)]*4,'metal','#888',None,.01) if 0 else None
+    if q.get('court'): # the open courtyard, lower grey hall inside white wings
+        f=F(b,(-101,-14.6),(0,1));f.rect(-7,7,H+.02,H+.02,0,'concrete')
+        b.quad([(-108,H+.05,-9),(-94,H+.05,-9),(-94,H+.05,-23),(-108,H+.05,-23)],'concrete','#a79f93')
+        for u0,u1,o0,o1 in((-7.3,7.3,-8.6,-8.3),(-7.3,7.3,5.6,5.9),(-7.3,-7,-8.6,5.9),(7,7.3,-8.6,5.9)): f.box(u0,u1,H,H+1.1,o0,o1,'plaster','#f5f3ee')
+    f=F(b,c,E[front][2])
+    if q['st']!='masjid' and not q.get('flat'):
+        for _ in range(1 if far else 2):
+            u,o=rng.uniform(-2.5,2.5),rng.uniform(-2.5,2.5);t=pick(['#1f5f9e','#222426','#2b6da8']);f.box(u-.6,u+.6,H,H+.5,o-.6,o+.6,'brick','#fff','FBLR',.4);f.cyl(u,o,.58,H+.5,H+1.7,'paint',t,12);f.cyl(u,o,.58,H+1.7,H+1.95,'paint',t,12,.2)
+        if not far and q['id'] not in('oup','khas'): f.box(-1.5,1.5,H,H+2.4,-4.2,-1.6,'plaster',q['col'] if q['col'][1]!='f' else '#ddd6c8',lm=.5)
+
+# ---------- ground, from the traced edges
+DOM=sbox(-155,-120,245,262);bl=unary_union(foot)
+def strip(l,w): return LineString(l).buffer(w,cap_style=2,join_style=1)
+main=unary_union([Polygon(N_W+N_E),Polygon(Z_N+Z_S),Polygon(C_N+C_S[:-1]+[(22,14)]) if 0 else Polygon(C_N+C_S),Point(0,0).buffer(27,48)])
+SW=LineString(MED_S).buffer(8.1,cap_style=2,join_style=1);main=unary_union([main,SW,Polygon([(-9,24),(20,20),(18,36),(0,40)])])
+main=main.buffer(1.2).buffer(-2.4).buffer(1.2).intersection(DOM)
+isle=Point(0,0).buffer(16.1,48)
+wS=LineString(MED_S[2:]).buffer(.85,cap_style=1,join_style=1);wS=unary_union([wS,Polygon([(3.6,28.2),(8.2,28.6),(10.2,44),(12.9,58),(11.2,58.4),(8.2,44)])])
+wN=LineString(N_MID).buffer(.3,cap_style=1);wZ=Polygon(Z_MN+Z_MS).buffer(-.3).buffer(.3);wC=Polygon(C_MN+C_MS).buffer(-.2).buffer(.2)
+medu=unary_union([wS,wN,wZ,wC]).intersection(DOM)
+lanes=unary_union([strip(l,w) for w,l in LANES]).intersection(DOM).difference(main).difference(bl)
+road=main.difference(isle).difference(medu)
+allr=road.union(lanes);med=[wS,wN,wZ,wC]
+# Five-foot footpaths run along MM Alam Road only (street study, 2024); nothing like one shows on the other roads.
+foota=unary_union([SW.buffer(1.55,cap_style=2),LineString(N_W[:-1]).buffer(1.55,cap_style=2),LineString(N_E[1:]).buffer(1.55,cap_style=2)]).difference(main).difference(lanes).difference(bl).difference(Point(0,0).buffer(28)).intersection(DOM)
+gd=Polygon(GARDEN);f1=Polygon(FIELD1);f2=Polygon(FIELD2)
+pth=unary_union([strip(l,w) for w,l in PATHS_G]).intersection(gd.union(f1.buffer(2)))
+green=unary_union([gd]).difference(pth).difference(allr);pocket=Polygon([(-7,-84),(26,-90),(30,-70),(26,-54),(8,-50),(1,-54),(-5,-66)]).difference(allr).difference(bl);side=Polygon([(-140,60)]*3+[(-139,61)]) if 0 else Polygon()
+lawn2=Polygon([(97,223),(122,222),(122,244),(97,245)]);rec=Polygon([(-150,104+8),(-104,112),(-104,120),(-150,120)]) if 0 else Polygon()
+fore=unary_union([LineString(MED_S).buffer(24),Point(0,0).buffer(44),LineString(Z_N).buffer(8),LineString(Z_S).buffer(9),LineString(C_N).buffer(9),LineString(C_S).buffer(9),LineString(N_W).buffer(9),LineString(N_E).buffer(7)]).intersection(DOM).difference(unary_union([allr,isle,medu,foota,gd,f1,f2,pocket,bl,pth]))
+plot=Polygon([(68,-71),(86,-79),(98,-46),(76,-40)]).difference(bl);oval=sc_(Point(-41,42).buffer(1,24),6,7.6)
+soil=DOM.difference(unary_union([allr,isle,medu,foota,fore,green,pth,f1,f2,pocket,lawn2,plot,oval,bl]))
+fore=fore.difference(oval);
 def flat(g,y,mat,col='#ffffff',mx=14):
     for p in(getattr(g,'geoms',None) or [g]):
         if p.is_empty or p.geom_type!='Polygon' or p.area<.05: continue
@@ -283,7 +313,23 @@ def flat(g,y,mat,col='#ffffff',mx=14):
             if p.contains(Point(sum(P)/3)):
                 if (P[1][0]-P[0][0])*(P[2][1]-P[0][1])-(P[1][1]-P[0][1])*(P[2][0]-P[0][0])>0: P=P[::-1]
                 b.tri([(k[0],y,k[1]) for k in P],mat,col)
-flat(road,0,'asphalt');flat(walk,Y0,'slab');flat(plots,Y0,'paver');flat(soil,Y0-.01,'dust');flat(green,Y0+.02,'grass');flat(medu.buffer(-.25),Y0+.1,'grass');flat(medu.difference(medu.buffer(-.25)),Y0+.1,'concrete','#cfc8bb')
+
+DEP=1.6;SL=5.
+flat(road,0,'asphalt');flat(lanes,.02,'lane');flat(foota,Y0,'slab');flat(fore,Y0-.02,'paver','#d8cec2');flat(soil,Y0-.03,'dust','#d3cfca');flat(plot,Y0-.03,'dust','#d8b89c');flat(oval,Y0,'concrete','#e9e2d5')
+flat(green,Y0,'grass');flat(pocket,Y0,'grass','#9fae86');flat(lawn2.difference(bl),Y0,'grass');flat(pth,Y0+.01,'paver','#c9a98c');flat(f1.difference(pth),Y0,'grass','#d8bd86')
+for g,c in((wS,'#b9a887'),(wZ,'#ffffff'),(wC,'#ffffff')): flat(g.buffer(-.2),Y0+.02,'grass' if c=='#ffffff' else 'dust',c);flat(g.difference(g.buffer(-.2)),Y0+.02,'concrete','#e6dcc0')
+flat(wN,Y0,'concrete','#d8cfba')
+# Doongi: the ball ground lies below the street, with a grass bank round it. Depth is an estimate.
+def ring(g,n): L=g.exterior.length;return [np.array(g.exterior.interpolate(L*i/n).coords[0]) for i in range(n)]
+inn=f2.buffer(-SL,join_style=1);RO=ring(f2,150);flat(inn,Y0-DEP,'grass','#b9bd84')
+ext=inn.exterior
+RI=[np.array(ext.interpolate(ext.project(Point(p))).coords[0]) for p in RO]
+for i in range(150):
+    j=(i+1)%150;P=[(RO[i][0],Y0,RO[i][1]),(RO[j][0],Y0,RO[j][1]),(RI[j][0],Y0-DEP,RI[j][1]),(RI[i][0],Y0-DEP,RI[i][1])]
+    for T_ in((P[0],P[1],P[2]),(P[0],P[2],P[3])):
+        T_=[np.array(v) for v in T_];n_=np.cross(T_[1]-T_[0],T_[2]-T_[0])
+        if np.linalg.norm(n_)<1e-3: continue
+        b.tri(T_ if n_[1]>0 else T_[::-1],'grass','#a3b07a')
 # kerbs, painted in black and yellow blocks
 def kerb(line,y,out,stripe=True):
     L=line.length;n=max(1,round(L/1.0))
@@ -293,12 +339,13 @@ def kerb(line,y,out,stripe=True):
         if np.hypot(*d)<.02: continue
         m=np.array([d[1],-d[0]])/np.hypot(*d);mid=(p+q)/2
         if not road.contains(Point(mid+m*.1)): m=-m
-        f=F(b,(0,0),m);A,C=(p,q) if np.dot(d,f.u[[0,2]])>0 else (q,p);f.at=np.array([A[0],0,A[1]]);l=np.hypot(*d);c=('#d8b23a' if i%2 else '#24221f') if stripe else '#c9c1b3';near=math.hypot(*mid)<130
+        f=F(b,(0,0),m);A,C=(p,q) if np.dot(d,f.u[[0,2]])>0 else (q,p);f.at=np.array([A[0],0,A[1]]);l=np.hypot(*d);c='#e3d9b4' if stripe else '#c9c1b3';near=math.hypot(*mid)<190
         if near: f.rect(0,l,0,y,0,'paint',c,lm=.6);b.quad([f.P(0,y+.004,0),f.P(l,y+.004,0),f.P(l,y+.004,-.17),f.P(0,y+.004,-.17)],'paint',c,None,.6)
         else: f.rect(0,l,0,y,0,'concrete','#bdb5a8',lm=.4)
+
 for g in(getattr(road,'geoms',None) or [road]):
     for r in[g.exterior]+list(g.interiors):
-        pl=Polygon(r);m=any(pl.symmetric_difference(x).area<x.area*.1 for x in med);kerb(LineString(r.coords),Y0+(.1 if m else 0),0)
+        pl=Polygon(r);m=any(pl.symmetric_difference(x).area<x.area*.25 for x in med);kerb(LineString(r.coords),Y0+(.02 if m else 0),0)
 # road paint
 def dash(line,off,seg,gap,w,near=150):
     ln=line.parallel_offset(abs(off),'left' if off>0 else 'right') if off else line
@@ -310,111 +357,108 @@ def dash(line,off,seg,gap,w,near=150):
         d=(q-p)/np.hypot(*(q-p));n=np.array([-d[1],d[0]])*w/2;P=[p-n,p+n,q+n,q-n];P=[(k[0],.006,k[1]) for k in P]
         if np.cross(np.array(P[1])-P[0],np.array(P[2])-P[0])[1]<0:P=P[::-1]
         b.quad(P,'mark','#d9d5c8',None,.3)
-for n,w,p in ROADS:
-    if w>=4: dash(LineString(p),0,3,4.5,.13);dash(LineString(p),w-.35,6,.02,.1);dash(LineString(p),-(w-.35),6,.02,.1)
-for ang in(100,-80,8,-20): # zebra crossings, just back from the ring
-    pass
-def zebra(c,dirn,half):
-    d=np.array(dirn)/np.hypot(*dirn);n=np.array([-d[1],d[0]])
-    for k in np.arange(-half+.4,half-.3,1.0):
-        P=[np.array(c)+n*(k+a)+d*z for a,z in((0,-1.4),(.5,-1.4),(.5,1.4),(0,1.4))];P=[(v[0],.007,v[1]) for v in P]
-        if np.cross(np.array(P[1])-P[0],np.array(P[2])-P[0])[1]<0:P=P[::-1]
-        b.quad(P,'mark','#dedacd',None,.4)
-zebra((4.6,33.5),(.12,1),4);zebra((11.8,34),(-.05,1),4);zebra((-13.6,-30.5),(.25,1),4);zebra((-1.5,-33),(.4,1),4);zebra((-34,-1.3),(1,-.12),4);zebra((-34,11),(1,-.05),4);zebra((34.5,-17.5),(1,-.36),4);zebra((35.5,-5.2),(1,-.42),4)
-# ---------- the round garden: hedge, flower beds, lamps
-f=F(b,(0,0),(0,1));flat(isle.buffer(-.4),Y0+.12,'grass');flat(isle.difference(isle.buffer(-.4)),Y0+.12,'concrete','#d2cabc');flat(Point(0,0).buffer(4.6,20),Y0+.14,'slab')
-f.cyl(0,0,3,Y0,Y0+.55,'stone','#ffffff',28,cap=False);f.cyl(0,0,2.75,Y0+.3,Y0+.31,'water','#ffffff',28);f.cyl(0,0,3.02,Y0+.55,Y0+.6,'concrete','#e6e0d4',28);f.cyl(0,0,.35,Y0,Y0+1.5,'stone','#fff',12,.22);f.cyl(0,0,.3,Y0+1.5,Y0+1.75,'concrete','#eee8dc',16,1.05);f.cyl(0,0,.12,Y0+1.7,Y0+2.5,'stone','#fff',10,.09);f.cyl(0,0,.15,Y0+2.5,Y0+2.65,'concrete','#eee8dc',14,.55)
-for i in range(16): a0,a1=[2*math.pi*k/16 for k in(i,i+1)];b.walls.append([round(3.1*math.cos(a0),2),round(3.1*math.sin(a0),2),round(3.1*math.cos(a1),2),round(3.1*math.sin(a1),2)])
+
+off=lambda l,d:LineString(l).parallel_offset(abs(d),'left' if d>0 else 'right')
+for d in(4.45,-4.45): dash(off(MED_S,d),0,3,4.5,.12,260)
+for d in(.35,-.35): dash(off(N_MID,d),0,8,.02,.1,200)
+for l in(N_MID,): [dash(off(l,d),0,3,4.5,.12,200) for d in(4,-4)]
+dash(LineString([((a[0]+c_[0])/2,(a[1]+c_[1])/2) for a,c_ in zip([(-150,4.4),(-110,2.7),(-85,1.8),(-60,-1),(-40,-4.6)],[(-150,10.5),(-110,9.3),(-85,8.7),(-60,6),(-40,1.9)])]),0,3,4.5,.12,200)
+dash(LineString([(-150,21.3),(-110,19.7),(-80,17.4),(-60,15.7),(-36,14)]),0,3,4.5,.12,200)
+dash(LineString([(44,-18),(62,-27.5),(80,-34.5),(100,-43),(125,-55),(150,-68)]),0,3,4.5,.12,200);dash(LineString([(44,-8),(62,-13.7),(82,-20),(100,-26.5),(125,-38),(150,-51)]),0,3,4.5,.12,200)
+# ---------- the round garden: raised lawn, palms, a four-lobed dark bed and a tiered white fountain
+f=F(b,(0,0),(0,1));lob=unary_union([Point(x,z).buffer(3.1,14) for x,z in((-2.6,-2.9),(2.8,-2.9),(-2.6,2.6),(2.8,2.6))]).union(Point(0,0).buffer(3.6))
+flat(isle.buffer(-.45).difference(lob.buffer(.3)),Y0+.02,'grass');flat(isle.difference(isle.buffer(-.45)),Y0+.02,'concrete','#ddcf9f');flat(lob.buffer(.3).difference(lob),Y0+.06,'concrete','#cfc6b4');flat(lob,Y0+.03,'water')
+for r_,y0_,y1_,rr in((3,0,.55,2.7),(2,.4,1.15,1.75),(1.1,1.0,1.9,.9)): f.cyl(0,0,r_,Y0+y0_,Y0+y1_,'plaster','#f5f2ea',28,cap=False);f.cyl(0,0,rr,Y0+y1_-.12,Y0+y1_-.11,'water','#ffffff',24);f.cyl(0,0,r_,Y0+y1_,Y0+y1_+.05,'concrete','#f2eee4',28,rr) 
+f.cyl(0,0,.22,Y0+1.7,Y0+2.7,'plaster','#f5f2ea',10,.14);f.cyl(0,0,.4,Y0+2.7,Y0+2.95,'plaster','#f5f2ea',12,.1)
+for i in range(16): a0,a1=[2*math.pi*k_/16 for k_ in(i,i+1)];b.walls.append([round(3.1*math.cos(a0),2),round(3.1*math.sin(a0),2),round(3.1*math.cos(a1),2),round(3.1*math.sin(a1),2)])
 def leafbox(g,u0,u1,y0,y1,o0,o1,cols,n): 
     for _ in range(n):
         u,y,o=rng.uniform(u0,u1),rng.uniform(y0,y1),rng.uniform(o0,o1);s=rng.uniform(.05,.10);d=rng.normal(size=3);d/=np.linalg.norm(d);e=np.cross(d,rng.normal(size=3));e/=np.linalg.norm(e);c=g.P(u,y,o);b.quad([c-d*s-e*s*.5,c+e*s*.2-d*s*.3,c+d*s,c-e*s*.9],'leaf',pick(cols),None,.2)
-for i in range(44):
-    a=2*math.pi*(i+.5)/44
-    if i%11 in(0,): continue
-    g=F(b,(math.cos(a)*13.3,math.sin(a)*13.3),(math.cos(a),math.sin(a)));g.box(-.92,.92,Y0+.1,Y0+.62,-.3,.3,'grass','#7f9a62',lm=.6);leafbox(g,-.98,.98,Y0+.3,Y0+.7,-.36,.36,['#48702f','#5d8a3a','#38592a','#6f9a48'],70)
-for i in range(6):
-    a=2*math.pi*(i+.5)/6;g=F(b,(math.cos(a)*8.2,math.sin(a)*8.2),(math.cos(a),math.sin(a)));g.cyl(0,0,1.25,Y0+.1,Y0+.24,'dust','#7a5f47',14);leafbox(g,-.95,.95,Y0+.22,Y0+.5,-.95,.95,['#d1435b','#f0b429','#f6efe4','#e8763a','#48702f','#5d8a3a'],190)
-    if i%2: TREES.append((math.cos(a+.5)*10.4,math.sin(a+.5)*10.4,.8))
-# ---------- street furniture along the kerbs
-def clear(x,z,r): return not road.buffer(r).contains(Point(x,z)) and bl.distance(Point(x,z))>r
+
+def shrub(g,r,h,n):
+    # leaves spread over a dome, turned outwards, so it reads as a clipped bush
+    for _ in range(n):
+        a=rng.uniform(0,2*math.pi);e=math.asin(rng.uniform(.02,1));k=rng.uniform(.8,1.02);d=np.array([math.cos(a)*math.cos(e),math.sin(e),math.sin(a)*math.cos(e)]);c=g.at+np.array([d[0]*r*k,Y0+.05+d[1]*h*k,d[2]*r*k]);t=np.cross(d,[.3,1,.2]);t/=np.linalg.norm(t);q=np.cross(d,t);s_=rng.uniform(.07,.12);w=rng.uniform(-.5,.5);t=t*math.cos(w)+q*math.sin(w);q=np.cross(d,t);b.quad([c-t*s_-q*s_*.3,c-q*s_*.75,c+t*s_+q*s_*.2,c+q*s_*.8],'leaf',pick(['#4d7434','#64904a','#3d602c','#5a8340']),None,.2)
+def palm(x,z,k,trunk=4.2):
+    g=F(b,(x,z),(0,1));H_=trunk*k
+    if trunk>1: g.cyl(0,0,.2*k,0,H_,'bark','#8f7a5e',9,.14*k)
+    for i in range(16):
+        a=2*math.pi*i/16+rng.uniform(-.1,.1);L=rng.uniform(1.9,2.5)*k;up=rng.uniform(.35,1.05);pr=None;d=np.array([math.cos(a),0,math.sin(a)]);sd=np.array([-d[2],0,d[0]]);c_=pick(['#7f9a5a','#93ab6a','#6d8a4c'])
+        for t in np.linspace(0,1,6):
+            p=np.array([x,H_+Y0,z])+d*L*t+np.array([0,(up*t*1.7-2.0*t*t)*k,0]);w=.26*k*math.sin(math.pi*min(1,.15+t*.85))+.02
+            if pr is not None:
+                q0,w0=pr
+                for s_ in(1,-1): b.quad([q0,p,p+sd*w*s_-np.array([0,w*.45,0]),q0+sd*w0*s_-np.array([0,w0*.45,0])][::s_],'leaf',c_,None,.2)
+            pr=(p,w)
+for x,z,k_ in PALMS: palm(x,z,k_)
+for x,z,k_ in CYC: palm(x,z,k_*1.05,.6)
+for x,z,r_ in RB: TREES.append((x,z,r_/3.5))
+for a in np.linspace(0,2*math.pi,46)[:-1]:
+    g=F(b,(math.cos(a)*14.4,math.sin(a)*14.4),(math.cos(a),math.sin(a)));leafbox(g,-1,1,Y0+.1,Y0+.55,-.5,.5,['#4d7434','#64904a','#3d602c','#7d9f58'],46)
+for x,z,r_ in TR: TREES.append((x,z,r_/3.5))
+for x,z,r_ in MEDTREES: TREES.append((x,z,r_/3.5))
+# small shrubs that run in rows round the park lawn
+for l in([(47,102),(58,97),(70,92),(79,89.5)],[(80,93),(76,106),(72,118)],[(78,145),(86,156),(92,162)],[(88,164),(74,168),(60,173)],[(43.5,118),(45,130)],[(50,146),(51,158),(54,170)]):
+    L_=LineString(l)
+    for t in np.arange(1,L_.length,3.1): p=L_.interpolate(t);g=F(b,(p.x,p.y),(0,1));shrub(g,.62,.95,120)
+MEDSH=LineString(MED_S)
+for t in np.arange(6,MEDSH.length,1.9):
+    p=MEDSH.interpolate(t)
+    if rng.random()>.18: g=F(b,(p.x,p.y),(0,1));shrub(g,.42,.5,44)
+# flat-roofed park buildings and the two gate cabins
+for i,(r_,h) in enumerate(SHEDS):
+    pg_=Polygon(r_);c=np.array([pg_.centroid.x,pg_.centroid.y]);wh=i>3
+    vs=[Vector(v) for v in r_];tv,_,tf,*_=delaunay_2d_cdt(vs,[],[list(range(len(vs)))],1,1e-4)
+    for t in tf:
+        T_=[(tv[j][0],h+Y0,tv[j][1]) for j in t];b.tri(up_(T_),'concrete','#f0ece2' if wh else '#6f665d')
+    for A,C in zip(r_,r_[1:]+r_[:1]):
+        A,C=np.array(A,float),np.array(C,float);d=C-A;n=np.array([d[1],-d[0]])/np.hypot(*d)
+        if pg_.contains(Point((A+C)/2+n*.1)):n=-n
+        g=F(b,(0,0),n)
+        if np.dot(d,g.u[[0,2]])<0:A,C=C,A
+        g.at=np.array([A[0],0,A[1]]);L=float(np.hypot(*(C-A)));g.box(-.05,L+.05,h-.05,h+.42,-.22,.06,'plaster','#efe8d9','FBTD')
+        g.rect(0,L,Y0,h,0 if wh else -.1,'plaster','#e9e2d4' if wh else '#b9ab97');g.wall(0,L,0)
+        for u in np.arange(.2,L-.1,max(2.2,(L-.3)/max(1,round(L/4)))): g.box(u-.14,u+.14,Y0,h,-.1,.08,'plaster','#efe8d9','FLR',.4)
+        if wh and n[0]<-.7: g.box(L/2-.5,L/2+.5,Y0,2.2,0,.03,'metal','#4a5a52','F')
+# boundary walls and railings
+for h,col,l in WALLS:
+    for A,C in zip(l,l[1:]):
+        A,C=np.array(A,float),np.array(C,float);d=C-A;L=float(np.hypot(*d));n=np.array([d[1],-d[0]])/L;g=F(b,(0,0),n)
+        if np.dot(d,g.u[[0,2]])<0:A,C=C,A
+        g.at=np.array([A[0],0,A[1]]);g.wall(0,L,0)
+        if h>1.15:
+            g.box(0,L,0,h,-.12,.12,'plaster',col,'FBT');g.box(0,L,h,h+.08,-.17,.17,'concrete','#e2d9c8','FBTD',.4)
+        elif col=='#8f9a86':
+            g.box(0,L,0,.45,-.12,.12,'plaster','#d9cfbd','FBT');g.box(0,L,1.35,1.4,-.02,.02,'metal','#3f5a46','FBTD',.2);[g.box(u-.012,u+.012,.45,1.4,-.012,.012,'metal','#3f5a46','FB',.1) for u in np.arange(.1,L,.36)]
+        else: g.box(0,L,0,h,-.12,.12,'plaster',col,'FBT')
 def lampost(x,z,n,double=False):
     g=F(b,(x,z),n);H=8.2;g.cyl(0,0,.16,0,.5,'metal','#3b4146',10,.1);g.cyl(0,0,.085,.4,H,'metal','#4c5359',10,.05)
     for s in((1,-1) if double else (1,)): g.box(-.03,.03,H-.06,H,*((0,1.9) if s>0 else (-1.9,0)),'metal','#4c5359');o=1.75*s;g.box(-.13,.13,H-.09,H-.01,o-.38,o+.38,'metal','#3b4146');b.quad([g.P(-.1,H-.095,o-.33),g.P(.1,H-.095,o-.33),g.P(.1,H-.095,o+.33),g.P(-.1,H-.095,o+.33)],'lamp','#ffffff',None,.2);LAMPS.append([float(v) for v in g.P(0,H-.2,o)])
     b.walls.append([round(x-.1,2),round(z,2),round(x+.1,2),round(z,2)])
-def along(p,off,step,start=0):
-    l=LineString(p);s=start
-    while s<l.length:
-        a=np.array(l.interpolate(s).coords[0]);q=np.array(l.interpolate(min(l.length,s+.5)).coords[0])-np.array(l.interpolate(max(0,s-.5)).coords[0]);q/=np.hypot(*q);n=np.array([-q[1],q[0]]);yield a+n*off,-n*np.sign(off),q;s+=step
-poles=[]
-for k,(n,w,p) in enumerate(ROADS[:8]):
-    side=[1,-1,1,-1,-1,1,-1,1][k]
-    for (x,z),nn,q in along(p,side*(w+.7),27,9+k*3%11):
-        if math.hypot(x,z)<26 or math.hypot(x,z)>190 or not walk.buffer(.3).contains(Point(x,z)): continue
-        lampost(x,z,nn)
-    for (x,z),nn,q in along(p,side*(w+1.4),13,5+k*2):
-        if math.hypot(x,z)>27 and math.hypot(x,z)<185 and bl.distance(Point(x,z))>3.4 and walk.buffer(1.5).contains(Point(x,z)) and all(math.hypot(x-l[0],z-l[2])>3 for l in LAMPS) and math.hypot(x+7,z-31)>9 and math.hypot(x-13,z-41)>5 and rng.random()>.25: TREES.append((float(x),float(z),float(rng.uniform(.75,1.15))))
-for a in(45,135,225,315): lampost(math.cos(math.radians(a))*12.2,math.sin(math.radians(a))*12.2,(math.cos(math.radians(a)),math.sin(math.radians(a))))
-for g in med:
-    x0,z0,x1,z1=g.bounds
-    if max(x1-x0,z1-z0)<12: continue
-    for t in np.linspace(.05,.95,int(max(x1-x0,z1-z0)/11)):
-        zz=z0+(z1-z0)*t if z1-z0>x1-x0 else None;cut=g.intersection(LineString([(x0-1,zz),(x1+1,zz)]) if zz is not None else LineString([(x0+(x1-x0)*t,z0-1),(x0+(x1-x0)*t,z1+1)]))
-        if cut.is_empty: continue
-        c=cut.centroid
-        if math.hypot(c.x,c.y)>24 and g.exterior.distance(c)>.5: TREES.append((c.x,c.y,float(rng.uniform(.5,.72))))
-# wooden-pole tangle: concrete poles, transformer, sagging cables
-P0=[(-10.5,-84),(-6.5,-62),(-14.5,-28.5) if 0 else (6.3,-33.8),(29.5,-34.6)];P1=[(-7.8,29.8) if 0 else (-6.6,30),(-3.4,49),(-.4,72)if 0 else(-.2,69.5),(3.6,92),(8.2,117),(13.6,143),(19.6,170),(24.6,192)]
-def cable(A,C,sag,mat='wire'):
-    A,C=np.array(A),np.array(C);n=8;pts=[A+(C-A)*t-np.array([0,sag*4*t*(1-t),0]) for t in np.linspace(0,1,n+1)]
-    for p,q in zip(pts,pts[1:]):
-        d=(q-p)/np.linalg.norm(q-p);s=np.cross(d,[0,1,0]);s/=np.linalg.norm(s)
-        for v in(s*.014,np.array([0,.014,0])): b.quad([p-v,p+v,q+v,q-v],mat,'#141414',None,.05)
-for line in(P0,P1):
-    last=None
-    for i,(x,z) in enumerate(line):
-        g=F(b,(x,z),(1,0));g.cyl(0,0,.17,0,9.2,'concrete','#c9c1b4',8,.1);tops=[g.P(u,y,0) for u,y in((-.7,8.7),(0,8.75),(.7,8.7),(-.25,7.2),(.2,6.9),(0,6.6),(.15,6.3),(-.1,6.1))];g.box(-.85,.85,8.55,8.65,-.05,.05,'metal','#6b6b68');b.walls.append([x-.1,z,x+.1,z])
-        for u in(-.7,0,.7): g.cyl(u,0,.05,8.65,8.8,'paint','#7a3a24',6)
-        if i%3==1: g.cyl(0,.45,.36,6.7,7.8,'paint','#7f8a86',12);[g.cyl(u,.45,.04,7.8,8.05,'paint','#7a3a24',6) for u in(-.18,0,.18)]
-        if last is not None: [cable(A,C,.5+.25*k%.7) for k,(A,C) in enumerate(zip(last,tops))]
-        last=tops
-        c=min(foot,key=lambda q:q.distance(Point(x,z)));e=c.exterior.interpolate(c.exterior.project(Point(x,z)))
-        for k in range(3): cable(tops[4+k],(e.x+rng.uniform(-2,2)*0,4.9+k*.35,e.y),.35)
-# billboards. The app paints live air and headlines on them.
-BILL=[((-19.5,-24.8),(.62,.78),7.5,3.6,5.2),((24.5,24),(-.7,-.7),7.5,3.6,5.2),((17.5,-31),(-.2,1),6,3,6),((9.5,96),(-1,-.2),7,3.4,5)]
-for i,((x,z),n,w,h,y) in enumerate(BILL):
-    g=F(b,(x,z),n);[g.cyl(u,-.3,.16,0,y+h,'metal','#565d62',10,.13) for u in((-w*.28,w*.28) if w>6 else (0,))];g.box(-w/2-.12,w/2+.12,y-.12,y+h+.12,-.22,0,'metal','#33383c');g.rect(-w/2,w/2,y,y+h,.01,'bill%d'%i,uv=(0,0,1,1));g.box(-w/2,w/2,y-.55,y-.5,.1,.8,'metal','#565d62')
-    for u in np.linspace(-w*.35,w*.35,3): g.box(u-.03,u+.03,y-.5,y-.45,0,1.1,'metal','#565d62');g.box(u-.14,u+.14,y-.52,y-.4,.95,1.15,'metal','#22262a')
-    [b.walls.append([round(float(v),2) for v in(g.P(u-.2,0,-.3)[0],g.P(u-.2,0,-.3)[2],g.P(u+.2,0,-.3)[0],g.P(u+.2,0,-.3)[2])]) for u in((-w*.28,w*.28) if w>6 else (0,))]
-# green road signs at the corners
-for (x,z),n,t in(((9.3+6.6,29.2),(0,-1),'MM Alam Road'),((-26.5,20),(1,0),'Zahoor Elahi Rd'),((30.5,-23.4),(-1,0),'College Road'),((-20.6,-26),(.3,1),'MM Alam Road')):
-    if road.contains(Point(x,z)): print('sign on road',t)
-    g=F(b,(x,z),n);[g.cyl(u,0,.035,0,2.9,'metal','#8d9296',8) for u in(-.95,.95)];g.box(-1.2,1.2,2.25,2.95,-.02,.02,'paint','#00653a');g.box(-1.16,1.16,2.29,2.31,.02,.022,'paint','#fff','F',.1);g.box(-1.16,1.16,2.89,2.91,.02,.022,'paint','#fff','F',.1);letters(g,t,0,2.6,.26,2,.02,'#ffffff','montserrat',.01);b.walls.append([x-1,z,x+1,z] if n[0]==0 else [x,z-1,x,z+1])
-# benches, bins, planters, bollards and parked vehicles on the forecourts
-for k,(n,w,p) in enumerate(ROADS[:8]):
-    side=[1,-1,1,-1,-1,1,-1,1][k]
-    for j,((x,z),nn,q) in enumerate(along(p,side*(w+4.9),2.75,14)):
-        if math.hypot(x,z)<29 or math.hypot(x,z)>185 or bl.distance(Point(x,z))<3.1 or not plots.buffer(.8).contains(Point(x,z)) or not plots.union(walk).contains(Point(x,z)): continue
-        if any(math.hypot(x-h['door'][0],z-h['door'][1])<5.5 for h in HOT) or any(math.hypot(x-c[0],z-c[1])<2.5 for c in CARS): continue
-        if any(math.hypot(x-t[0],z-t[1])<2.6 for t in TREES): continue
-        r=rng.random()
-        if r<.18: continue
-        kind='car' if r<.62 else 'hatch' if r<.8 else 'bike';a=math.atan2(-nn[0],-nn[1])
-        for u in((-.75,0,.75) if kind=='bike' else (0,)): CARS.append([round(float(x+q[0]*u),2),round(float(z+q[1]*u),2),round(a+(0 if kind!='bike' else .15),3),kind])
-PATHS=[]
-for g in slim:
-    if g.area<900: continue
-    r=g.buffer(-2.05)
-    for q in(getattr(r,'geoms',None) or [r]):
-        if q.is_empty: continue
-        ln=LineString(q.exterior.coords).intersection(sbox(-125,-98,110,200)).difference(unary_union([p.buffer(.9) for p in foot]))
-        from shapely.ops import linemerge
-        ln=linemerge(ln) if ln.geom_type=='MultiLineString' else ln
-        for l in(getattr(ln,'geoms',None) or [ln]):
-            if l.geom_type=='LineString' and l.length>25:
-                c=[(round(float(x),1),round(float(z),1)) for x,z in l.simplify(.15).coords]
-                on=[p for p in c if -124<p[0]<109 and -97<p[1]<199]
-                if len(on)>=2: PATHS.append(c)
-print('paths',len(PATHS),[round(LineString(p).length) for p in PATHS])
-print('trees',len(TREES),'cars',len(CARS),'lamps',len(LAMPS),'walls',len(b.walls),'hot',[h['id'] for h in HOT])
-print({k:len(v) for k,v in b.q.items()});print({k:len(v) for k,v in b.t.items()})
-import pickle;pickle.dump(dict(q=b.q,t=b.t,LAMPS=LAMPS,TREES=TREES,CARS=CARS,walls=b.walls,HOT=HOT,PATHS=PATHS,roads=[(n,w,[(round(x,1),round(z,1)) for x,z in p]) for n,w,p in ROADS],foot=[(q['id'],[(round(float(x),1),round(float(z),1)) for x,z in q['p']],G+(q['fl']-1)*FH) for q in BLD],road=[[(round(x,1),round(z,1)) for x,z in r.simplify(.3).coords] for r in [road.exterior]+list(road.interiors)] if road.geom_type=='Polygon' else None),open('scene.pkl','wb'))
+
+# lamps down the MM Alam Road median, about 30 m apart (50 poles on 1.48 km)
+L_=LineString(MED_S)
+for t in np.arange(14,L_.length,29.6):
+    p=L_.interpolate(t);q_=L_.interpolate(t+.5);d=np.array([q_.x-p.x,q_.y-p.y]);d/=np.hypot(*d);lampost(p.x,p.y,(-d[1],d[0]),True)
+for x,z,n in((-60,8.6,(0,1)),(-92,11.6,(0,1)),(-124,12.6,(0,1)),(70,-23,(.4,.9)),(98,-36,(.4,.9)),(127,-48,(.4,.9))): lampost(x,z,n,True)
+for a in(45,135,225,315): lampost(math.cos(math.radians(a))*13.2,math.sin(math.radians(a))*13.2,(math.cos(math.radians(a)),math.sin(math.radians(a))))
+# hoardings, only where the photo shows their frames: the north-west corner, and the roofs either side of College Road
+def hoard(x,z,n,w,h,y,i,legs):
+    g=F(b,(x,z),n);g.box(-w/2-.12,w/2+.12,y-.12,y+h+.12,-.22,0,'metal','#4a3a34');g.rect(-w/2,w/2,y,y+h,.01,'bill%d'%i,uv=(0,0,1,1))
+    for u in np.linspace(-w*.42,w*.42,4): g.box(u-.06,u+.06,legs,y+h,-.5,-.38,'metal','#7a4a3c');g.box(u-.05,u+.05,legs,legs+.1,-2.6,-.4,'metal','#7a4a3c')
+    [g.box(-w/2,w/2,yy,yy+.08,-.5,-.4,'metal','#7a4a3c') for yy in np.linspace(legs+.5,y+h,5)]
+hoard(-12.6,-23.6,(.86,.5),9,4.6,5.2,0,0);hoard(-20.5,-17.6,(.42,.9),9,4.6,5.2,1,0);hoard(36.5,8.5,(-.86,-.51),13,5,8.6,3,6.9);hoard(11.2,-36,(-.75,.66),7,3.6,8.6,2,7.6)
+tri_=[(-29,-20.6),(-10.8,-34.6),(-11.8,-27),(-13.5,-22.2),(-19.5,-17.4),(-28,-15.4)]
+for A,C in zip(tri_,tri_[1:]+tri_[:1]):
+    A,C=np.array(A,float),np.array(C,float);d=C-A;n=np.array([d[1],-d[0]])/np.hypot(*d)
+    if Polygon(tri_).contains(Point((A+C)/2+n*.1)):n=-n
+    g=F(b,(0,0),n)
+    if np.dot(d,g.u[[0,2]])<0:A,C=C,A
+    g.at=np.array([A[0],0,A[1]]);L=float(np.hypot(*(C-A)));g.rect(0,L,0,3.4,0,'plaster','#cdbba6');g.box(0,L,3.4,3.7,-.2,.1,'metal','#7a4a3c','FBTD');g.wall(0,L,0)
+vs=[Vector(v) for v in tri_];tv,_,tf,*_=delaunay_2d_cdt(vs,[],[list(range(6))],1,1e-4);[b.tri(up_([(tv[j][0],3.55,tv[j][1]) for j in t]),'concrete','#a07a68') for t in tf]
+import pickle
+RD=[[(round(x,2),round(z,2)) for x,z in r.simplify(.15).coords] for g in(getattr(road,'geoms',None) or [road]) for r in[g.exterior]+list(g.interiors)]
+names=[('MM Alam Road',7,MED_S),('MM Alam Road',7,N_MID),('Zahoor Elahi Road',7,[((a[0]+c_[0])/2,(a[1]+c_[1])/2) for a,c_ in zip(Z_N[:6],Z_S[::-1][:6])]),('College Road',7,[(30,-10),(62,-20),(100,-34),(150,-60)]),('Javed Iqbal Street',4,LANES[0][1]),('Javed Iqbal Street',4,LANES[2][1]),('Doongi Ground',14,[(60,110),(62,160)]),('Doongi Ground',30,[(100,110),(130,130)]),('Doongi Ground',30,[(140,75),(190,70),(190,100)])]
+print('trees',len(TREES),'lamps',len(LAMPS),'walls',len(b.walls),'hot',[h['id'] for h in HOT],'road area',round(road.area),'sheet',len(b.q['solar']))
+print({k:len(v) for k,v in b.q.items()})
+pickle.dump(dict(q=b.q,t=b.t,LAMPS=LAMPS,TREES=[t for t in TREES if t[2]>.05],CARS=[],walls=b.walls,HOT=HOT,PATHS=[],roads=[(n,w,[(round(float(x),1),round(float(z),1)) for x,z in p]) for n,w,p in names],foot=[(q['id'],[(round(float(x),1),round(float(z),1)) for x,z in q['p']],G+(q['fl']-1)*FH) for q in BLD],rd=RD,sunk=dict(p=FIELD2,d=DEP,w=SL)),open('scene.pkl','wb'))

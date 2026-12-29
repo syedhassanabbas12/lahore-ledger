@@ -59,8 +59,18 @@ Basemap: OpenFreeMap and OpenStreetMap contributors.
 
 `/walk` opens at the Mini Market roundabout (`game/mini.ts`, `components/MiniWalk.tsx`, files in `public/mm`). The first cartoon version of the whole road is still there as a second link.
 
-- **Real:** the road layout, building plots and shop names, traced from OpenStreetMap (© contributors, ODbL). Khaadi, Café Zouk, Lahore Chatkhara and Oxford University Press were also checked against web listings in December 2026. Crumble comes from a web listing for the roundabout, so its exact spot is a guess.
-- **Imagined:** building heights, fronts, colours, interiors, billboards' positions and the round garden. Sign lettering is plain type, not the shops' logos. Nothing here is linked to or endorsed by any shop.
-- **Billboards** show live air quality and headlines instead of adverts.
-- **Models and materials** were made for this project, except tree shapes, bark and leaf pictures from [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT).
-- **Rebuilding:** `tools/mini-market` holds the scripts: `tex` (materials), `build` (geometry from `plan`), `bake` (light, needs `bpy`), `actors`, `people`, `trees`, then `pk.sh`. Paths inside point at the original workspace. After changing files in `public/mm`, raise `V` in `game/mini.ts`.
+**Traced by hand** from the Esri World Imagery photo of 8 October 2025 (Vantor, 0.46 m a pixel): roads and their widths, medians, the roundabout garden, building outlines, the mosque, Doongi Ground's paths, fields and sheds, walls, larger trees, roof tanks and solar panels. The photo itself is not in this repository.
+
+**Measured from the photo:** building heights, from how much wall shows and how long the shadow is. Expect an error of about a storey.
+
+**Not known, so made up:** shopfronts, wall colours, windows, interiors, lamp positions, kerb colours, how deep Doongi Ground is (1.6 m here), and the houses on the south-west edge (`UNSEEN` in `plan2.py`). Shop names come from OpenStreetMap and may be out of date.
+
+People and vehicles are left out for now. Billboards show live air quality and headlines instead of adverts. Sign lettering is plain type, not the shops' logos, and nothing here is linked to or endorsed by any shop.
+
+Models and materials were made for this project, except tree shapes, bark and leaf pictures from [ez-tree](https://github.com/dgreenheck/ez-tree) (MIT).
+
+To rebuild, see `tools/mini-market`: `plan2.py` holds the traced plan, `build2.py` makes the shapes, `bake.py` works out the light in Blender, and `pk.sh` packs the files. Then raise `V` in `game/mini.ts` so phones fetch the new files.
+
+## Satellite view on the map
+
+The Satellite button on `/map` shows EOxCloudless 2025 by EOX IT Services. It is free for non-commercial use only (CC BY-NC-SA 4.0). Remove it, or buy a licence, before adding ads or charging.

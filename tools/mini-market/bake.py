@@ -3,9 +3,9 @@ sys.path.insert(0,'/home/claude/mm')
 SP=int(sys.argv[1]);RES=int(sys.argv[2]);NOB='nobake' in sys.argv
 S=pickle.load(open('scene.pkl','rb'));from kit import SC
 NOLM={'glass','lit','letters','lamp','wire','leaf','water','menu'}|{f'bill{i}' for i in range(4)}
-GA=(-160,-105,320)  # ground atlas: x0,z0,size
+GA=(-155,-120,382)  # ground atlas: x0,z0,size
 gx=lambda P:np.stack([(P[:,0]-GA[0])/GA[2],1-(P[:,2]-GA[1])/GA[2]],1)
-FLAT={'asphalt','slab','paver','dust','grass'}
+FLAT={'lane','asphalt','slab','paver','dust','grass'}
 def nrm(p): n=np.cross(p[1]-p[0],p[-1]-p[0]);l=np.linalg.norm(n);return n/l if l>1e-9 else np.array([0,1.,0])
 def mapuv(p,n,sc):
     if abs(n[1])>.7: return p[:,[0,2]]*[1,-1]/sc
@@ -15,17 +15,17 @@ charts=[]
 def add(key,p,uv,uv2,col,chart=None):
     m=M.setdefault(key,dict(v=[],u=[],w=[],c=[],f=[]));s=len(m['v']);m['v']+=list(p);m['u']+=list(uv);m['w']+=list(uv2);m['c']+=[col]*len(p);m['f'].append(tuple(range(s,s+len(p))))
     if chart is not None: charts.append((chart[0],chart[1],m,s))
-def cell(p): c=p.mean(0);return ('n' if c[2]<14 else 's' if c[2]<92 else 'z')+('w' if c[0]<-2 else 'e')
+def cell(p): c=p.mean(0);return ('n' if c[2]<0 else 's' if c[2]<88 else 'z')+('w' if c[0]<-22 else 'e' if c[0]<62 else 'f')
 for mat,l in S['q'].items():
     for p,col,uv,lm in l:
-        n=nrm(p);u=np.array([(0,0),(1,0),(1,1),(0,1)])*np.array([uv[2]-uv[0],uv[3]-uv[1]])+[uv[0],uv[1]] if uv else mapuv(p,n,SC.get(mat,1))
+        n=nrm(p);u=np.array([(0,0),(1,0),(1,1),(0,1)])*np.array([uv[2]-uv[0],uv[3]-uv[1]])+[uv[0],uv[1]] if uv else mapuv(p,n,SC.get({'lane':'asphalt'}.get(mat,mat),1))
         low=p[:,1].max()<.3 and(mat in('mark','paint','concrete') and p[:,1].max()<.27)
         if mat in NOLM: add((mat,'x',cell(p)),p,u,[(0,0)]*4,col)
         elif low: add((mat,'A',cell(p)),p,u,gx(p),col)
         else: add((mat,'B',cell(p)),p,u,[(0,0)]*4,col,(np.linalg.norm(p[1]-p[0])*lm,np.linalg.norm(p[3]-p[0])*lm))
 for mat,l in S['t'].items():
     for p,col,uv in l:
-        n=nrm(p);u=mapuv(p,n,SC.get(mat,1))
+        n=nrm(p);u=mapuv(p,n,SC.get({'lane':'asphalt'}.get(mat,mat),1))
         if mat in NOLM: add((mat,'x',cell(p)),p,u,[(0,0)]*3,col)
         elif p[:,1].max()<.3 and mat in FLAT|{'concrete'}: add((mat,'A',cell(p)),p,u,gx(p),col)
         else: add((mat,'B',cell(p)),p,u,[(1.5/RES,1-1.5/RES)]*3,col)
@@ -65,7 +65,7 @@ def mesh(name,v,f,u=None,w=None,c=None,ma=None):
     o=bpy.data.objects.new(name,me);sc.collection.objects.link(o);return o
 OB={k:mesh('_'.join(k),m['v'],m['f'],m['u'],m['w'],m['c'],mat(k[0])) for k,m in M.items()}
 print('tris',sum(len(q)-2 for m in M.values() for q in m['f']),'objects',len(OB))
-json.dump(dict(cars=S['CARS'],trees=[[round(x,2),round(z,2),round(s,2)] for x,z,s in S['TREES']],walls=S['walls'],doors=S['HOT'],lamps=[[round(x,2),round(y,2),round(z,2)] for x,y,z in S['LAMPS']],roads=S['roads'],foot=S['foot'],ground=GA,paths=S['PATHS']),open('out/street.json','w'))
+json.dump(dict(cars=S['CARS'],trees=[[round(x,2),round(z,2),round(s,2)] for x,z,s in S['TREES']],walls=S['walls'],doors=S['HOT'],lamps=[[round(x,2),round(y,2),round(z,2)] for x,y,z in S['LAMPS']],roads=S['roads'],foot=S['foot'],ground=GA,paths=S['PATHS'],rd=S['rd'],sunk=S['sunk']),open('out/street.json','w'))
 if not NOB:
     sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=SP;sc.cycles.max_bounces=3;sc.cycles.diffuse_bounces=3;sc.cycles.use_denoising=False;sc.render.bake.margin=1;sc.render.bake.use_clear=True
     img=bpy.data.images.new('bk',RES,RES,float_buffer=True,alpha=False);img.colorspace_settings.name='Non-Color'
@@ -92,10 +92,10 @@ if not NOB:
     for x,z,a,k in S['CARS']:
         if k=='bike': bx((x,.35,z),(.12,.6,.85),a)
         else: bx((x,.36,z),(.8,.7,2.05),a)
-    CP=mesh('CP',cv,cf,ma=pr)
+    CP=mesh('CP',cv or [(0,-9,0),(1,-9,0),(0,-9,1)],cf or [(0,1,2)],ma=pr)
     for x,z,s in S['TREES']:
         rs=np.random.default_rng(int(abs(x*77+z*13)))
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1,location=(x,-z,5*s));o=bpy.context.object;o.scale=(2.1*s,2.1*s,1.4*s)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1,location=(x,-z,6.2*s));o=bpy.context.object;o.scale=(3.1*s,3.1*s,2.5*s)
         # half the faces, so some light still gets through
         me=o.data;keep=[tuple(p.vertices) for p in me.polygons if rs.random()>.45];nm=bpy.data.meshes.new('tc');nm.from_pydata([tuple(v.co) for v in me.vertices],[],keep);o.data=nm
     world=bpy.data.worlds.new('w');sc.world=world;world.use_nodes=True;bg=world.node_tree.nodes['Background'];bg.inputs[0].default_value=(1,1,1,1)

@@ -134,3 +134,4 @@ em.unconfirmed, .big.unconfirmed { color: var(--wait); } em.planned, em.building
 .block { width: 112px; } .block svg { width: 100px; height: 100px; } .block polygon { fill: #ffffff2e; } .block polyline, .block .ring { fill: none; stroke: #ffffff8c; stroke-linecap: butt; stroke-width: 8; } .block circle:not(.ring) { stroke-width: 1.5; } .block path { stroke-width: 1.2; }
 .note small { display: block; margin-top: 4px; opacity: .75; } .where .fine { margin: 10px 0; font-size: .82rem; color: var(--soft); }
 .where li button > span:only-child { margin-left: 0; color: var(--ink); }
+.block .road { fill: #ffffff9c; stroke: none; }

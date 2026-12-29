@@ -152,9 +152,4 @@ def person(name,skin,hair,top,bottom,kind='kameez',style='mous',woman=False,vest
     print(name,sum(len(p.vertices)-2 for p in o.data.polygons))
 SK=['#b98a63','#a87650','#c79b76','#8f6241','#b07f5a'];HR='#17110d'
 person('me',SK[0],HR,'#f1ece1','#efeae0',style='mous',ratio=.8)
-C=.5
-person('p1',SK[1],HR,'#8c9aa8','#8c9aa8',style='beard',ratio=C);person('p2',SK[2],HR,'#e9e3d6','#e9e3d6',vest='#2b2f38',ratio=C);person('p3',SK[3],HR,'#5d6b4e','#5d6b4e',style='cap beard' and 'beard',ratio=C)
-person('p4',SK[2],HR,'#3c5a7d','#2a3444',kind='shirt',style='mous',shoe='#e4e1da',ratio=C);person('p5',SK[4],HR,'#7a2f34','#22262c',kind='shirt',style='none',shoe='#1d1a18',ratio=C)
-person('w1',SK[2],HR,'#a83f5c','#e9ddc8',woman=True,style='',scarf='#e8b9a6',ratio=C);person('w2',SK[0],'#24170f','#2f6b66','#1f3c3c',woman=True,style='',scarf='#d9c27a',ratio=C);person('w3',SK[4],HR,'#d7b45a','#f2ead9',woman=True,style='',scarf='#7d2338',ratio=C)
-person('m2',SK[1],'#7d7670','#d9cfbb','#d9cfbb',style='beard',vest='#4a3a2c',ratio=C)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.export_scene.gltf(filepath='out/people_raw.glb',export_format='GLB',export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_materials='EXPORT',export_skins=True,export_animations=False,export_def_bones=False)

@@ -91,7 +91,7 @@ export function Walk() {
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
   }, []);
 
-  if (mini) return <MiniWalk cloth={cloth} night={night} cloths={cloths} onCloth={wear} onClose={() => setMini(false)} />;
+  if (mini) return <MiniWalk cloth={cloth} night={false} cloths={cloths} onCloth={wear} onClose={() => setMini(false)} />;
   if (state === 'intro' || state === 'loading' || state === 'broken') return (
     <div className="intro">
       <Link className="ghost" href="/">Close</Link>
@@ -100,11 +100,11 @@ export function Walk() {
         <h1>MM Alam Road</h1>
         {state === 'broken' ? <p>The walk needs 3D graphics, and this browser has them switched off. Try the site in Chrome or Safari.</p> : (
           <>
-            <p>Start at the Mini Market roundabout, on the real street plan, with the shops that are mapped there.</p>
+            <p>Mini Market and Doongi Ground, traced from a satellite photo, with building heights measured from their shadows.</p>
             <fieldset><legend>Your kameez</legend>{cloths.map((c, i) => <button key={c} aria-label={names[i]} aria-pressed={c === cloth} style={{ background: c }} onClick={() => wear(c)} />)}</fieldset>
             <button className="main" onClick={() => setMini(true)} disabled={state === 'loading'}>Start walking</button>
             <button className="alt" onClick={begin} disabled={state === 'loading'}>{state === 'loading' ? 'Loading…' : 'Walk the whole road, first version'}</button>
-            <p className="tiny">Shop names and plots from OpenStreetMap, © its contributors. Fronts and interiors are imagined.</p>
+            <p className="tiny">Traced from Esri World Imagery (Vantor, October 2025). Shop names © OpenStreetMap contributors. Fronts and interiors are imagined.</p>
           </>
         )}
       </div>
