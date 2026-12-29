@@ -30,7 +30,7 @@ export function read(json: unknown): Place[] {
   return list.flatMap((e) => {
     const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon, t = e.tags ?? {};
     // Anyone can edit OpenStreetMap, so keep names short and plain before they go on a sign.
-    const n = (t['name:en'] ?? t.name ?? '').replace(/[^\p{L}\p{N}\p{M} .,&'’\-+/()]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 32);
+    const n = (t['name:en'] ?? t.name ?? '').replace(/[^\p{L}\p{N}\p{M} .,&'’\-+/()]/gu, '').replace(/\s+/g, ' ').trim().replace(/^(.{0,30})(\s.*)$/s, (all, a) => (all.length > 32 ? a.replace(/[\s,&\-(]+$/, '') : all)).slice(0, 32);
     if (!n || lat == null || lon == null || t.disused || t.abandoned) return [];
     const x = Math.round((lon - LON) * KX * 10) / 10, z = Math.round(-(lat - LAT) * KY * 10) / 10, key = `${n.toLowerCase()}|${Math.round(x / 40)}|${Math.round(z / 40)}`;
     if (seen.has(key)) return []; seen.add(key);
@@ -51,6 +51,6 @@ export async function fetchPlaces(): Promise<Places> {
   throw new Error('No OpenStreetMap server answered');
 }
 
-const cached = unstable_cache(fetchPlaces, ['places-v1'], { revalidate: 86_400, tags: ['places'] });
+const cached = unstable_cache(fetchPlaces, ['places-v2'], { revalidate: 86_400, tags: ['places'] });
 export const saved: Places = { at: Date.parse(stored.at), live: false, places: stored.places };
 export const getPlaces = (): Promise<Places> => cached().catch(() => saved);
