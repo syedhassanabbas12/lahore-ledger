@@ -12,7 +12,7 @@ export type News = { air: { aqi: number | null; temp: number | null; word: strin
 export type Hooks = { near(s: Shop | null): void; inside(s: Shop | null): void; spot(on: boolean): void; street(n: string): void; pose(x: number, z: number, yaw: number): void; progress(p: number): void };
 export type Opts = { kameez: string; night: boolean; aqi: number | null; news: News };
 
-const DIR = '/mm/', V = '?v=5';
+const DIR = '/mm/', V = '?v=6';
 const SCALE: Record<string, number> = { asphalt: 4, paver: 2, slab: 2.4, plaster: 4, concrete: 4, brick: 1.8, lane: 4, stone: 2.4, grass: 3, dust: 5, marble: 2.4, wood: 1.6, cloth: 0.5 };
 
 export async function load(on: (p: number) => void) {

@@ -92,7 +92,7 @@ export function City3D({ projects, traffic }: { projects: Project[]; traffic: bo
       'fill-extrusion-opacity': 0.96,
     });
     m.addLayer({ id: 'houses', type: 'fill-extrusion', source: 'houses', 'source-layer': 'b', minzoom: 13, paint: paint(['/', ['get', 'h'], 2]) } as Parameters<MlMap['addLayer']>[0]);
-    // Google's estimate flattens towers, so tall ones that OpenStreetMap has measured are drawn over it.
+    // Tall buildings that OpenStreetMap lists are drawn over it.
     if (m.getSource('openmaptiles')) m.addLayer({
       id: 'towers', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 13,
       filter: ['>=', ['coalesce', ['get', 'render_height'], 0], 24], paint: paint(['coalesce', ['get', 'render_height'], 7]),
@@ -100,7 +100,7 @@ export function City3D({ projects, traffic }: { projects: Project[]; traffic: bo
     const tall = (e: { features?: { properties: Record<string, unknown> }[] }) => {
       const q = e.features?.[0]?.properties; if (!q) return;
       const h = q.h ? Number(q.h) / 2 : Number(q.render_height);
-      setCard({ title: `About ${Math.round(h)} m tall`, text: q.h ? 'Estimated by Google from 2023 satellite pictures. It can be a storey out, and towers come out too low.' : 'Height from OpenStreetMap.' });
+      setCard({ title: `About ${Math.round(h)} m tall`, text: q.h ? 'Estimated by Google from 2023 satellite pictures. It can be a storey or more out.' : 'Height from OpenStreetMap.' });
     };
     m.on('click', 'houses', tall); m.on('click', 'towers', tall);
 

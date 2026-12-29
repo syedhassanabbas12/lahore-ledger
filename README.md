@@ -44,7 +44,7 @@ Edit `data/projects.ts`. The rules are at the top of the file. Delays are counte
 - **Border:** Lahore District, traced from OpenStreetMap relation 16117666 in December 2026. The LDA's 2050 urban boundary is not drawn, because no published map of it was found.
 - **North and South line:** approximate, from the older tehsil borders.
 - **MM Alam Road:** in the first version, the street plan is from OpenStreetMap, and building outlines and heights are from Google Open Buildings, simplified to boxes. Every shop is invented.
-- **Buildings on the map:** 1.9 million outlines and heights inside Lahore District from Google Open Buildings (v3 outlines, 2.5D Temporal 2023 heights, CC BY 4.0). Checked against 92 buildings measured by hand at Mini Market: outlines line up, heights differ by 2.6 m on average, and towers come out much too low. Rebuild with `tools/city-buildings`; tiles are in `public/b`.
+- **Buildings on the map:** 1.9 million outlines and heights inside Lahore District from Google Open Buildings (v3 outlines, 2.5D Temporal 2023 heights, CC BY 4.0). Checked against 92 buildings measured by hand at Mini Market: outlines line up, heights differ by 2.6 m on average. The hand figures are estimates too, and where a resident could check, Google's was closer. Rebuild with `tools/city-buildings`; tiles are in `public/b`.
 - **Map markers and landmark models** were placed by hand and are approximate.
 - **Traffic coverage** in Lahore depends on TomTom and has not been tested.
 
@@ -62,7 +62,7 @@ Basemap: OpenFreeMap and OpenStreetMap contributors.
 
 **Traced by hand** from the Esri World Imagery photo of 8 October 2025 (Vantor, 0.46 m a pixel): roads and their widths, medians, the roundabout garden, building outlines, the mosque, Doongi Ground's paths, fields and sheds, walls, larger trees, roof tanks and solar panels. The photo itself is not in this repository.
 
-**Measured from the photo:** building heights, from how much wall shows and how long the shadow is. Expect an error of about a storey.
+**Measured from the photo:** building heights, from how much wall shows and how long the shadow is. Expect an error of about a storey, sometimes more. A Lahore resident found Tenth Avenue Mall was set far too tall (22 m, really 2 to 3 floors), so it and three others were lowered in December 2026.
 
 **Not known, so made up:** shopfronts, wall colours, windows, interiors, lamp positions, kerb colours, how deep Doongi Ground is (1.6 m here), and the houses on the south-west edge (`UNSEEN` in `plan2.py`). Shop names come from OpenStreetMap and may be out of date.
 
